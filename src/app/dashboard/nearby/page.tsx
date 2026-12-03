@@ -120,10 +120,6 @@ export default function NearbyPage() {
   }
 
   async function handleEnableNearby() {
-    if (!safetyTipsAccepted) {
-      setShowSafetyTips(true);
-      return;
-    }
 
     requestBrowserLocation(async (lat, lon) => {
       setLoadingNearby(true);
@@ -192,7 +188,7 @@ export default function NearbyPage() {
       const cLon = lon ?? userCoords?.lon;
       const cRad = rad ?? radiusPref;
 
-      if (!cLat || !cLon) return;
+      if (cLat == null || cLon == null) return;
 
       setLoadingNearby(true);
       try {
@@ -288,6 +284,7 @@ export default function NearbyPage() {
           <p className="text-xs text-[var(--color-muted)] mt-0.5">
             Find people around you or join an event. Location is shared as approximate distance bands.
           </p>
+          <Link href="/dashboard/discover" className="text-sm underline">Discover globally - no location needed</Link>
         </div>
 
         <div className="inline-flex items-center self-start sm:self-auto p-1 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] font-sans text-xs">
@@ -379,7 +376,7 @@ export default function NearbyPage() {
                       Getting your location.
                     </>
                   ) : (
-                    'Arm Nearby Mode [ + ]'
+                    'Use my location'
                   )}
                 </Button>
               </div>
@@ -441,7 +438,7 @@ export default function NearbyPage() {
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  {[100, 500, 1000].map((r) => (
+                  {[100, 250, 500, 1000].map((r) => (
                     <button
                       key={r}
                       type="button"

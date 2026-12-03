@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { snapAndFuzzCoordinates } from '@/lib/location/fuzzing';
 
-// GET /api/nearby/presence — check own presence status
+// GET /api/nearby/presence - check own presence status
 export async function GET() {
   try {
     const supabase = await createClient();
@@ -31,7 +31,7 @@ export async function GET() {
   }
 }
 
-// POST /api/nearby/presence — opt-in, update location, or toggle off
+// POST /api/nearby/presence - opt-in, update location, or toggle off
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient();
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid coordinates' }, { status: 400 });
     }
 
-    const validRadius = [100, 500, 1000].includes(Number(radius_preference))
+    const validRadius = [100, 250, 500, 1000].includes(Number(radius_preference))
       ? Number(radius_preference)
       : 500;
 
@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// DELETE /api/nearby/presence — deactivate presence immediately
+// DELETE /api/nearby/presence - deactivate presence immediately
 export async function DELETE() {
   try {
     const supabase = await createClient();
@@ -115,3 +115,5 @@ export async function DELETE() {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
+
+

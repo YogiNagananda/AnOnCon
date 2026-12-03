@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { calculateDistanceMeters, getDistanceBand } from '@/lib/location/fuzzing';
 
-// GET /api/nearby?lat=&lon=&radius= — fetch nearby anonymous users with distance bands
+// GET /api/nearby?lat=&lon=&radius= - fetch nearby anonymous users with distance bands
 export async function GET(request: NextRequest) {
   try {
     const supabase = await createClient();
@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const maxRadius = [100, 500, 1000].includes(Number(radiusParam))
+    const maxRadius = [100, 250, 500, 1000].includes(Number(radiusParam))
       ? Number(radiusParam)
       : myPresence.radius_preference || 500;
 
@@ -150,3 +150,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 });
   }
 }
+
+

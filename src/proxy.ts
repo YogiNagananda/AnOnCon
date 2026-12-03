@@ -19,6 +19,12 @@ const AUTH_ROUTES = ['/auth/login', '/auth/signup'];
 const PROTECTED_PREFIXES = ['/dashboard', '/settings', '/onboarding', '/groups', '/admin'];
 
 export async function proxy(request: NextRequest) {
+  // Static public pages do not require an authentication session.
+  const publicPages = ['/', '/terms', '/privacy', '/guidelines', '/safety'];
+  if (publicPages.includes(request.nextUrl.pathname)) {
+    return NextResponse.next();
+  }
+
   const { supabaseResponse, user } = await updateSession(request);
   const { pathname } = request.nextUrl;
 
@@ -100,3 +106,5 @@ export const config = {
     '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 };
+
+

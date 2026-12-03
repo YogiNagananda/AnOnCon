@@ -26,6 +26,7 @@ import { ErrorBoundary } from '@/components/ui/error-boundary';
 import { useRealtimeCounts } from '@/hooks/use-realtime-counts';
 
 const CORE_ITEMS = [
+  { href: '/dashboard/feed', icon: MessageCircle, label: 'For you' },
   { href: '/dashboard', icon: Home, label: 'Home' },
   { href: '/dashboard/discover', icon: Search, label: 'Discover' },
   { href: '/dashboard/nearby', icon: Compass, label: 'Nearby' },

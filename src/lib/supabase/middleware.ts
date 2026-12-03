@@ -8,6 +8,12 @@ export async function updateSession(
 ): Promise<{ supabaseResponse: NextResponse; user: User | null }> {
   let supabaseResponse = NextResponse.next({ request });
 
+  // Without local credentials there is no session to refresh. Protected
+  // pages still follow the proxy's normal unauthenticated redirect.
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    return { supabaseResponse, user: null };
+  }
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -35,3 +41,5 @@ export async function updateSession(
 
   return { supabaseResponse, user };
 }
+
+
