@@ -8,9 +8,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 const AVATARS: Record<string, string> = {
-  fox: '🦊', wolf: '🐺', cat: '🐱', panda: '🐼',
-  owl: '🦉', dragon: '🐉', unicorn: '🦄', alien: '👽',
-  robot: '🤖', ghost: '👻', ninja: '🥷', astronaut: '🧑‍🚀',
+  fox: '??', wolf: '??', cat: '??', panda: '??',
+  owl: '??', dragon: '??', unicorn: '??', alien: '??',
+  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
 };
 
 interface RequestItem {
@@ -84,18 +84,18 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
       }
 
       if (action === 'accept') {
-        toast.success('Connection handshake complete. Channel open.');
+        toast.success('Request accepted');
         if (data.chat_id) {
           router.push(`/dashboard/chat/${data.chat_id}`);
           return;
         }
       } else {
-        toast.info('Signal rejected.');
+        toast.info('Request declined');
       }
 
       loadRequests();
     } catch {
-      toast.error('Handshake request failed');
+      toast.error('Could not send request');
     } finally {
       setActionLoading(null);
     }
@@ -112,7 +112,7 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
         <button
           type="button"
           onClick={() => setTab('incoming')}
-          className={`flex-1 py-3 px-4 text-xs font-mono font-medium flex items-center justify-center gap-2 border-b-2 transition-colors ${
+          className={`flex-1 py-3 px-4 text-xs font-sans font-medium flex items-center justify-center gap-2 border-b-2 transition-colors ${
             tab === 'incoming'
               ? 'border-[var(--color-primary)] text-[var(--color-text)] bg-[var(--color-surface)]'
               : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-text)]'
@@ -121,7 +121,7 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
           <ArrowDownLeft className="h-3.5 w-3.5 text-[var(--color-primary)]" />
           <span>INCOMING BAND</span>
           {pendingIncoming.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded font-mono text-[10px] bg-[var(--color-primary)] text-white">
+            <span className="px-1.5 py-0.2 rounded font-sans text-xs bg-[var(--color-primary)] text-[var(--color-primary-foreground)]">
               {pendingIncoming.length}
             </span>
           )}
@@ -130,7 +130,7 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
         <button
           type="button"
           onClick={() => setTab('outgoing')}
-          className={`flex-1 py-3 px-4 text-xs font-mono font-medium flex items-center justify-center gap-2 border-b-2 transition-colors ${
+          className={`flex-1 py-3 px-4 text-xs font-sans font-medium flex items-center justify-center gap-2 border-b-2 transition-colors ${
             tab === 'outgoing'
               ? 'border-[var(--color-primary)] text-[var(--color-text)] bg-[var(--color-surface)]'
               : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-text)]'
@@ -139,7 +139,7 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
           <ArrowUpRight className="h-3.5 w-3.5 text-[var(--color-muted)]" />
           <span>OUTGOING TRANSMISSIONS</span>
           {pendingOutgoing.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded font-mono text-[10px] bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-muted)]">
+            <span className="px-1.5 py-0.2 rounded font-sans text-xs bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-muted)]">
               {pendingOutgoing.length}
             </span>
           )}
@@ -149,19 +149,19 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
       {/* Content Stream */}
       <div className="p-4 divide-y divide-[var(--color-border)]">
         {loading ? (
-          <div className="flex justify-center py-10 font-mono text-xs text-[var(--color-muted)]">
+          <div className="flex justify-center py-10 font-sans text-xs text-[var(--color-muted)]">
             <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)] mr-2" />
-            <span>Scanning inbox signals...</span>
+            <span>Loading requests.</span>
           </div>
         ) : activeList.length === 0 ? (
-          <div className="text-center py-12 text-[var(--color-muted)] font-mono">
+          <div className="text-center py-12 text-[var(--color-muted)] font-sans">
             <Inbox className="h-8 w-8 mx-auto mb-2 opacity-40" />
-            <p className="text-xs uppercase tracking-wider">No {tab} requests in this queue</p>
+            <p className="text-xs normal-case tracking-normal">No {tab} requests in this queue</p>
           </div>
         ) : (
           activeList.map((req) => {
             const userProfile = tab === 'incoming' ? req.sender : req.receiver;
-            const emoji = AVATARS[userProfile?.avatar_url || ''] || '👤';
+            const emoji = AVATARS[userProfile?.avatar_url || ''] || '??';
             const isPending = req.status === 'pending';
 
             return (
@@ -176,11 +176,11 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
                       <p className="text-sm font-semibold text-[var(--color-text)] truncate">
                         {userProfile?.display_name || 'Anonymous Peer'}
                       </p>
-                      <div className="flex items-center gap-2 text-xs font-mono text-[var(--color-muted)] mt-0.5">
-                        <span className="uppercase text-[10px] px-1.5 py-0.2 rounded bg-[var(--color-surface-raised)] border border-[var(--color-border)]">
+                      <div className="flex items-center gap-2 text-xs font-sans text-[var(--color-muted)] mt-0.5">
+                        <span className="normal-case text-xs px-1.5 py-0.2 rounded bg-[var(--color-surface-raised)] border border-[var(--color-border)]">
                           {req.status}
                         </span>
-                        <span>//</span>
+                        <span>�</span>
                         <span>{new Date(req.created_at).toLocaleDateString()}</span>
                       </div>
                     </div>
@@ -191,7 +191,7 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="text-red-400 hover:bg-red-500/10 h-8 px-2.5 font-mono text-xs"
+                        className="text-red-400 hover:bg-red-500/10 h-8 px-2.5 font-sans text-xs"
                         onClick={() => handleAction(req.id, 'reject')}
                         disabled={actionLoading === req.id}
                       >
@@ -199,7 +199,7 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
                       </Button>
                       <Button
                         size="sm"
-                        className="h-8 px-3 font-mono text-xs"
+                        className="h-8 px-3 font-sans text-xs"
                         onClick={() => handleAction(req.id, 'accept')}
                         disabled={actionLoading === req.id}
                       >
@@ -219,7 +219,7 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-8 font-mono text-xs text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/10"
+                        className="h-8 font-sans text-xs text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/10"
                       >
                         <MessageSquare className="h-3.5 w-3.5 mr-1" /> Enter Chat
                       </Button>
@@ -228,7 +228,7 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
                 </div>
 
                 {req.intro && (
-                  <div className="text-xs bg-[var(--color-surface-raised)] p-3 rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] font-mono leading-relaxed">
+                  <div className="text-xs bg-[var(--color-surface-raised)] p-3 rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] font-sans leading-relaxed">
                     &ldquo;{req.intro}&rdquo;
                   </div>
                 )}
@@ -240,3 +240,4 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
     </div>
   );
 }
+

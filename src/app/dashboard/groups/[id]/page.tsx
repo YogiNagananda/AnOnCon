@@ -33,9 +33,9 @@ import {
 import { toast } from 'sonner';
 
 const AVATARS: Record<string, string> = {
-  fox: '🦊', wolf: '🐺', cat: '🐱', panda: '🐼',
-  owl: '🦉', dragon: '🐉', unicorn: '🦄', alien: '👽',
-  robot: '🤖', ghost: '👻', ninja: '🥷', astronaut: '🧑‍🚀',
+  fox: '??', wolf: '??', cat: '??', panda: '??',
+  owl: '??', dragon: '??', unicorn: '??', alien: '??',
+  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
 };
 
 interface GroupMessage {
@@ -222,7 +222,7 @@ export default function GroupChatPage() {
   async function handleDeleteMessage(msgId: string) {
     const res = await fetch(`/api/groups/${groupId}/messages/${msgId}`, { method: 'DELETE' });
     if (!res.ok) {
-      toast.error('Failed to delete transmission');
+      toast.error('Could not delete message');
       return;
     }
     setMessages((prev) =>
@@ -283,36 +283,36 @@ export default function GroupChatPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[70vh] font-mono text-xs text-[var(--color-muted)]">
+      <div className="flex items-center justify-center min-h-[70vh] font-sans text-xs text-[var(--color-muted)]">
         <Loader2 className="h-6 w-6 animate-spin text-[var(--color-primary)] mb-2" />
-        <p>Connecting to hub frequency...</p>
+        <p>Loading group.</p>
       </div>
     );
   }
 
   if (!group || !membership || membership.status !== 'active') {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[70vh] gap-3 text-[var(--color-muted)] font-mono">
+      <div className="flex flex-col items-center justify-center min-h-[70vh] gap-3 text-[var(--color-muted)] font-sans">
         <AlertCircle className="h-8 w-8 text-amber-500" />
-        <p className="text-xs uppercase tracking-wider">
-          You are not an active member of this squad
+        <p className="text-xs normal-case tracking-normal">
+          You are not an active member of this group
         </p>
         <Button
           onClick={() => router.push('/dashboard/groups')}
           size="sm"
-          className="font-mono text-xs"
+          className="font-sans text-xs"
         >
-          Return to Hub Directory
+          Back to groups
         </Button>
       </div>
     );
   }
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] md:h-screen w-full overflow-hidden select-none bg-[var(--color-bg)] antialiased selection:bg-[var(--color-primary)] selection:text-white">
+    <div className="flex h-[calc(100vh-4rem)] md:h-screen w-full overflow-hidden select-none bg-[var(--color-bg)] antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
       {/* Center Group Stream */}
       <div className="flex-1 flex flex-col h-full min-w-0 bg-[var(--color-bg)] bg-topo-pattern relative">
-        {/* Squad Header */}
+        {/* Group Header */}
         <header className="px-4 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]/90 backdrop-blur-md flex items-center justify-between shrink-0 z-10">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -325,12 +325,12 @@ export default function GroupChatPage() {
             </button>
 
             <div className="w-10 h-10 rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-xl shrink-0 shadow-xs">
-              {group.icon_url || '💬'}
+              {group.icon_url || '??'}
             </div>
 
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h2 className="text-sm font-bold text-[var(--color-text)] truncate">
+                <h2 className="text-sm font-medium text-[var(--color-text)] truncate">
                   {group.name}
                 </h2>
                 {group.is_public ? (
@@ -338,13 +338,13 @@ export default function GroupChatPage() {
                     <Globe className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                   </span>
                 ) : (
-                  <span title="Private Squad">
+                  <span title="Private Group">
                     <Lock className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                   </span>
                 )}
               </div>
-              <p className="text-[11px] font-mono text-[var(--color-muted)]">
-                {memberCount} active members // squad channel
+              <p className="text-xs font-sans text-[var(--color-muted)]">
+                {memberCount} members
               </p>
             </div>
           </div>
@@ -358,7 +358,7 @@ export default function GroupChatPage() {
                   ? 'text-[var(--color-primary)] bg-[var(--color-surface-raised)]'
                   : 'text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]'
               }`}
-              title="Toggle Squad Roster"
+              title="Toggle Group Roster"
               aria-label="Members"
             >
               <Users className="h-4 w-4" />
@@ -368,7 +368,7 @@ export default function GroupChatPage() {
                 type="button"
                 onClick={() => setShowSettings(true)}
                 className="p-2 rounded-lg text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-raised)] transition-colors"
-                title="Hub Config"
+                title="Group settings"
                 aria-label="Settings"
               >
                 <Settings className="h-4 w-4" />
@@ -380,15 +380,15 @@ export default function GroupChatPage() {
         {/* Messages Stream */}
         <div className="flex-1 overflow-y-auto px-4 py-5 space-y-4">
           {/* Safety Banner */}
-          <div className="max-w-md mx-auto p-2 rounded-lg bg-[var(--color-surface)]/80 backdrop-blur-xs border border-[var(--color-border)] text-xs font-mono text-[var(--color-muted)] flex items-center gap-2 justify-center text-center shadow-xs">
+          <div className="max-w-md mx-auto p-2 rounded-lg bg-[var(--color-surface)]/80 backdrop-blur-xs border border-[var(--color-border)] text-xs font-sans text-[var(--color-muted)] flex items-center gap-2 justify-center text-center shadow-xs">
             <AlertCircle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
             <span>Campus collective rules apply. Never share private contacts or money.</span>
           </div>
 
           {messages.length === 0 ? (
-            <div className="text-center py-16 text-[var(--color-muted)] font-mono">
-              <p className="text-xs uppercase tracking-wider">
-                Squad frequency established. Transmit the first message.
+            <div className="text-center py-16 text-[var(--color-muted)] font-sans">
+              <p className="text-xs normal-case tracking-normal">
+                Start the conversation with a hello
               </p>
             </div>
           ) : (
@@ -398,7 +398,7 @@ export default function GroupChatPage() {
               if (isBlocked && !isMe) return null;
 
               const senderName = m.sender?.display_name ?? 'Anonymous';
-              const avatarEmoji = AVATARS[m.sender?.avatar_url ?? ''] ?? '👤';
+              const avatarEmoji = AVATARS[m.sender?.avatar_url ?? ''] ?? '??';
               const timeStr = new Date(m.created_at).toLocaleTimeString([], {
                 hour: '2-digit',
                 minute: '2-digit',
@@ -417,21 +417,21 @@ export default function GroupChatPage() {
 
                   <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} max-w-[75%]`}>
                     {!isMe && (
-                      <span className="text-[10px] font-mono text-[var(--color-muted)] mb-1 ml-1">
-                        {senderName} • {timeStr}
+                      <span className="text-xs font-sans text-[var(--color-muted)] mb-1 ml-1">
+                        {senderName}  {timeStr}
                       </span>
                     )}
 
                     <div
-                      className={`rounded-2xl px-4 py-2.5 text-xs shadow-xs relative transition-all ${
+                      className={`rounded-2xl px-4 py-2.5 text-xs shadow-xs relative transition-colors ${
                         isMe
-                          ? 'bg-[var(--color-primary)] text-white dark:bg-white dark:text-black rounded-br-sm'
+                          ? 'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] dark:bg-white dark:text-black rounded-br-sm'
                           : 'bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] rounded-bl-sm'
                       }`}
                     >
                       {m.is_deleted ? (
-                        <span className="italic opacity-70 text-xs font-mono">
-                          Transmission deleted
+                        <span className="italic opacity-70 text-xs font-sans">
+                          Message deleted
                         </span>
                       ) : (
                         <p className="whitespace-pre-wrap break-words leading-relaxed font-sans">
@@ -440,7 +440,7 @@ export default function GroupChatPage() {
                       )}
 
                       <div
-                        className={`flex items-center gap-1 mt-1 justify-end text-[10px] font-mono ${
+                        className={`flex items-center gap-1 mt-1 justify-end text-xs font-sans ${
                           isMe ? 'text-white/80' : 'text-[var(--color-muted)]'
                         }`}
                       >
@@ -482,7 +482,7 @@ export default function GroupChatPage() {
         {/* Floating Bottom Input Bar */}
         <div className="p-4 bg-gradient-to-t from-[var(--color-bg)] via-[var(--color-bg)]/80 to-transparent">
           {membership.is_muted ? (
-            <div className="max-w-2xl mx-auto p-3 rounded-full bg-[var(--color-surface)] border border-amber-500/20 text-center text-xs font-mono text-amber-500 flex items-center justify-center gap-2 shadow-sm">
+            <div className="max-w-2xl mx-auto p-3 rounded-full bg-[var(--color-surface)] border border-amber-500/20 text-center text-xs font-sans text-amber-500 flex items-center justify-center gap-2 shadow-sm">
               <VolumeX className="h-4 w-4" /> Broadcast permissions muted by moderator clearance.
             </div>
           ) : (
@@ -495,7 +495,7 @@ export default function GroupChatPage() {
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Broadcast to collective..."
-                className="flex-1 bg-transparent border-0 text-xs font-mono focus:outline-none placeholder:text-[var(--color-muted)] text-[var(--color-text)]"
+                className="flex-1 bg-transparent border-0 text-xs font-sans focus:outline-none placeholder:text-[var(--color-muted)] text-[var(--color-text)]"
                 disabled={sending}
               />
 
@@ -516,12 +516,12 @@ export default function GroupChatPage() {
         </div>
       </div>
 
-      {/* Right Drawer: Squad Roster (Matching Image 2) */}
+      {/* Right Drawer: Group Roster (Matching Image 2) */}
       {showMembers && (
         <aside className="hidden lg:flex flex-col w-80 border-l border-[var(--color-border)] bg-[var(--color-surface)] h-full overflow-y-auto shrink-0 select-none">
           <div className="p-4 border-b border-[var(--color-border)] flex items-center justify-between">
-            <span className="font-mono text-xs uppercase tracking-wider text-[var(--color-muted)] font-semibold">
-              Squad Roster ({memberCount})
+            <span className="font-sans text-xs normal-case tracking-normal text-[var(--color-muted)] font-semibold">
+              Group Roster ({memberCount})
             </span>
             <button
               type="button"
@@ -535,9 +535,9 @@ export default function GroupChatPage() {
           {/* Group Dossier Header */}
           <div className="p-5 text-center border-b border-[var(--color-border)]">
             <div className="w-16 h-16 rounded-2xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-3xl mx-auto shadow-xs mb-2">
-              {group.icon_url || '💬'}
+              {group.icon_url || '??'}
             </div>
-            <h3 className="text-sm font-bold text-[var(--color-text)]">
+            <h3 className="text-sm font-medium text-[var(--color-text)]">
               {group.name}
             </h3>
             {group.description && (
@@ -554,7 +554,7 @@ export default function GroupChatPage() {
                     <input
                       readOnly
                       value={inviteUrl}
-                      className="flex-1 text-[10px] font-mono bg-[var(--color-surface-raised)] border border-[var(--color-border)] rounded-md px-2 py-1 text-[var(--color-muted)] truncate"
+                      className="flex-1 text-xs font-sans bg-[var(--color-surface-raised)] border border-[var(--color-border)] rounded-md px-2 py-1 text-[var(--color-muted)] truncate"
                     />
                     <button
                       type="button"
@@ -570,7 +570,7 @@ export default function GroupChatPage() {
                     variant="outline"
                     size="sm"
                     onClick={generateInvite}
-                    className="w-full rounded-full font-mono text-xs"
+                    className="w-full rounded-full font-sans text-xs"
                   >
                     Generate Invite Link
                   </Button>
@@ -580,11 +580,11 @@ export default function GroupChatPage() {
           </div>
 
           {/* Members List */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-1 font-mono">
+          <div className="flex-1 overflow-y-auto p-3 space-y-1 font-sans">
             {members
               .filter((m) => m.status === 'active')
               .map((m) => {
-                const avatarEmoji = AVATARS[m.profile?.avatar_url ?? ''] ?? '👤';
+                const avatarEmoji = AVATARS[m.profile?.avatar_url ?? ''] ?? '??';
                 const isMe = m.user_id === currentUserId;
                 const canModerate =
                   isAdmin && !isMe && m.role !== 'owner' && (m.role !== 'admin' || isOwner);
@@ -608,7 +608,7 @@ export default function GroupChatPage() {
                         {m.profile?.display_name ?? 'Anonymous'}
                       </p>
                       <p
-                        className={`text-[9px] uppercase tracking-wider ${
+                        className={`text-xs normal-case tracking-normal ${
                           m.role === 'owner'
                             ? 'text-amber-500 font-semibold'
                             : m.role === 'admin'
@@ -616,7 +616,7 @@ export default function GroupChatPage() {
                             : 'text-[var(--color-muted)]'
                         }`}
                       >
-                        [{m.role}] {m.is_muted && '• muted'}
+                        [{m.role}] {m.is_muted && ' muted'}
                       </p>
                     </div>
 
@@ -644,7 +644,7 @@ export default function GroupChatPage() {
             {/* Pending clearance */}
             {isAdmin && members.some((m) => m.status === 'pending') && (
               <div className="pt-3 border-t border-[var(--color-border)] space-y-1.5">
-                <p className="text-[10px] uppercase tracking-wider text-[var(--color-muted)] font-semibold px-1">
+                <p className="text-xs normal-case tracking-normal text-[var(--color-muted)] font-semibold px-1">
                   Pending Clearance ({members.filter((m) => m.status === 'pending').length})
                 </p>
                 {members
@@ -660,14 +660,14 @@ export default function GroupChatPage() {
                       <button
                         type="button"
                         onClick={() => handleModerate('approve', m.user_id)}
-                        className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30"
+                        className="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30"
                       >
                         Approve
                       </button>
                       <button
                         type="button"
                         onClick={() => handleModerate('ban', m.user_id)}
-                        className="text-[10px] px-2 py-0.5 rounded bg-red-500/20 text-red-400 hover:bg-red-500/30"
+                        className="text-xs px-2 py-0.5 rounded bg-red-500/20 text-red-400 hover:bg-red-500/30"
                       >
                         Deny
                       </button>
@@ -683,7 +683,7 @@ export default function GroupChatPage() {
               <button
                 type="button"
                 onClick={handleLeave}
-                className="w-full text-xs font-mono py-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors flex items-center justify-center gap-1.5"
+                className="w-full text-xs font-sans py-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors flex items-center justify-center gap-1.5"
               >
                 <UserMinus className="h-3.5 w-3.5" /> Leave Collective
               </button>
@@ -695,16 +695,16 @@ export default function GroupChatPage() {
       {/* Moderation Action Modal */}
       {pendingAction && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-          <div className="w-full max-w-xs rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] p-5 shadow-xl space-y-3 font-mono">
-            <h3 className="font-semibold text-xs text-[var(--color-text)] uppercase tracking-wider">
+          <div className="w-full max-w-xs rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] p-5 shadow-xl space-y-3 font-sans">
+            <h3 className="font-semibold text-xs text-[var(--color-text)] normal-case tracking-normal">
               Moderate: {pendingAction.name}
             </h3>
             <div className="space-y-1.5">
               {[
                 { action: 'mute', label: 'Mute broadcast', icon: VolumeX, color: 'text-amber-500' },
-                { action: 'unmute', label: 'Restore transmission', icon: Volume2, color: 'text-emerald-500' },
-                { action: 'remove', label: 'Eject from Squad', icon: UserMinus, color: 'text-orange-500' },
-                { action: 'ban', label: 'Permanent Squad Ban', icon: Shield, color: 'text-red-500' },
+                { action: 'unmute', label: 'Unmute', icon: Volume2, color: 'text-emerald-500' },
+                { action: 'remove', label: 'Eject from Group', icon: UserMinus, color: 'text-orange-500' },
+                { action: 'ban', label: 'Ban from group', icon: Shield, color: 'text-red-500' },
                 ...(isOwner
                   ? [
                       { action: 'promote', label: 'Promote to Admin', icon: ChevronRight, color: 'text-[var(--color-primary)]' },
@@ -803,10 +803,10 @@ function GroupSettingsModal({
         toast.error(data.error);
         return;
       }
-      toast.success('Hub settings updated!');
+      toast.success('Group settings saved');
       onUpdated();
     } catch {
-      toast.error('Failed to update hub');
+      toast.error('Could not save group');
     } finally {
       setLoading(false);
     }
@@ -829,13 +829,13 @@ function GroupSettingsModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
       <div className="w-full max-w-md rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] p-6 shadow-xl space-y-4 antialiased">
         <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-3">
-          <h2 className="text-base font-bold text-[var(--color-text)]">
-            Hub Parameters
+          <h2 className="text-base font-medium text-[var(--color-text)]">
+            Group settings
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-[var(--color-muted)] hover:text-[var(--color-text)] font-mono text-xs"
+            className="text-[var(--color-muted)] hover:text-[var(--color-text)] font-sans text-xs"
           >
             [ esc ]
           </button>
@@ -843,21 +843,21 @@ function GroupSettingsModal({
 
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className="text-xs font-mono uppercase text-[var(--color-muted)] block mb-1">
-              Hub Moniker
+            <label className="text-xs font-sans normal-case text-[var(--color-muted)] block mb-1">
+              Group name
             </label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={60}
               required
-              className="font-mono text-xs"
+              className="font-sans text-xs"
             />
           </div>
 
           <div>
-            <label className="text-xs font-mono uppercase text-[var(--color-muted)] block mb-1">
-              Mission Statement
+            <label className="text-xs font-sans normal-case text-[var(--color-muted)] block mb-1">
+              Description
             </label>
             <textarea
               value={desc}
@@ -869,14 +869,14 @@ function GroupSettingsModal({
           </div>
 
           <div>
-            <label className="text-xs font-mono uppercase text-[var(--color-muted)] block mb-1">
+            <label className="text-xs font-sans normal-case text-[var(--color-muted)] block mb-1">
               Tags
             </label>
             <Input
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               placeholder="e.g. music, gaming"
-              className="font-mono text-xs"
+              className="font-sans text-xs"
             />
           </div>
 
@@ -897,8 +897,8 @@ function GroupSettingsModal({
                   }`}
                 />
               </button>
-              <span className="text-xs font-mono text-[var(--color-text)]">
-                {isPublic ? 'Public Hub' : 'Private Hub'}
+              <span className="text-xs font-sans text-[var(--color-text)]">
+                {isPublic ? 'Public group' : 'Private group'}
               </span>
             </div>
           )}
@@ -910,7 +910,7 @@ function GroupSettingsModal({
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="font-mono text-xs"
+              className="font-sans text-xs"
             >
               Cancel
             </Button>
@@ -918,7 +918,7 @@ function GroupSettingsModal({
               size="sm"
               type="submit"
               disabled={loading}
-              className="font-mono text-xs"
+              className="font-sans text-xs"
             >
               {loading && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
               Save Config
@@ -931,7 +931,7 @@ function GroupSettingsModal({
             <button
               type="button"
               onClick={handleDelete}
-              className="w-full py-2 rounded-lg text-xs font-mono text-red-400 hover:bg-red-500/10 transition-colors"
+              className="w-full py-2 rounded-lg text-xs font-sans text-red-400 hover:bg-red-500/10 transition-colors"
             >
               Disband Collective Permanently
             </button>
@@ -941,3 +941,4 @@ function GroupSettingsModal({
     </div>
   );
 }
+

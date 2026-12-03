@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
 
 export const metadata = {
-  title: 'Authentication — Anon Connect',
+  title: 'Authentication - Anon Connect',
 };
 
 export default function AuthLayout({
@@ -21,9 +21,9 @@ export default function AuthLayout({
               Anon Connect
             </span>
           </Link>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[11px] font-mono text-[var(--color-muted)]">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-xs font-sans text-[var(--color-muted)]">
             <ShieldCheck className="h-3 w-3 text-[var(--color-accent)]" />
-            <span>18+ verified campus network</span>
+            <span>For adults 18 and over</span>
           </div>
         </div>
 
@@ -57,3 +57,4 @@ export default function AuthLayout({
     </div>
   );
 }
+

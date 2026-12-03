@@ -22,9 +22,9 @@ import {
 import { toast } from 'sonner';
 
 const AVATARS: Record<string, string> = {
-  fox: '🦊', wolf: '🐺', cat: '🐱', panda: '🐼',
-  owl: '🦉', dragon: '🐉', unicorn: '🦄', alien: '👽',
-  robot: '🤖', ghost: '👻', ninja: '🥷', astronaut: '🧑‍🚀',
+  fox: '??', wolf: '??', cat: '??', panda: '??',
+  owl: '??', dragon: '??', unicorn: '??', alien: '??',
+  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
 };
 
 interface ZoneMember {
@@ -173,7 +173,7 @@ export default function EventZoneDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[70vh] font-mono text-xs text-[var(--color-muted)]">
+      <div className="flex flex-col items-center justify-center min-h-[70vh] font-sans text-xs text-[var(--color-muted)]">
         <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)] mb-2" />
         <p>Verifying geofence clearance...</p>
       </div>
@@ -183,7 +183,7 @@ export default function EventZoneDetailPage() {
   if (!zone) return null;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6 space-y-6 antialiased selection:bg-[var(--color-primary)] selection:text-white">
+    <div className="max-w-4xl mx-auto px-4 py-6 space-y-6 antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
       {/* Zone Header */}
       <div className="p-5 sm:p-6 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -198,10 +198,10 @@ export default function EventZoneDetailPage() {
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-lg font-bold text-[var(--color-text)]">
+                <h1 className="text-base sm:text-lg font-medium text-[var(--color-text)]">
                   {zone.name}
                 </h1>
-                <span className="px-1.5 py-0.2 rounded font-mono text-[10px] bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 font-medium">
+                <span className="px-1.5 py-0.2 rounded font-sans text-xs bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 font-medium">
                   active
                 </span>
               </div>
@@ -214,7 +214,7 @@ export default function EventZoneDetailPage() {
           </div>
 
           {/* Join Code Box */}
-          <div className="flex items-center gap-2 self-start sm:self-auto font-mono text-xs">
+          <div className="flex items-center gap-2 self-start sm:self-auto font-sans text-xs">
             <button
               type="button"
               onClick={copyCode}
@@ -235,7 +235,7 @@ export default function EventZoneDetailPage() {
                 size="sm"
                 variant="destructive"
                 onClick={handleCloseZone}
-                className="text-xs font-mono h-8"
+                className="text-xs font-sans h-8"
               >
                 Close Zone
               </Button>
@@ -244,12 +244,12 @@ export default function EventZoneDetailPage() {
                 size="sm"
                 variant="ghost"
                 onClick={handleLeaveZone}
-                className="text-xs font-mono h-8 text-red-400 hover:bg-red-500/10"
+                className="text-xs font-sans h-8 text-red-400 hover:bg-red-500/10"
               >
                 <LogOut className="h-3.5 w-3.5 mr-1" /> Leave
               </Button>
             ) : (
-              <Button size="sm" onClick={handleJoinZone} className="text-xs font-mono h-8">
+              <Button size="sm" onClick={handleJoinZone} className="text-xs font-sans h-8">
                 Join Zone
               </Button>
             )}
@@ -257,19 +257,19 @@ export default function EventZoneDetailPage() {
         </div>
 
         {/* Zone metadata pills */}
-        <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-[var(--color-muted)] pt-3 border-t border-[var(--color-border)]">
+        <div className="flex flex-wrap items-center gap-4 text-xs font-sans text-[var(--color-muted)] pt-3 border-t border-[var(--color-border)]">
           <span className="flex items-center gap-1.5">
             <Users className="h-3.5 w-3.5 text-[var(--color-primary)]" />
             <strong className="text-[var(--color-text)]">{members.length}</strong> present
           </span>
-          <span>//</span>
+          <span>�</span>
           <span className="flex items-center gap-1.5">
             <MapPin className="h-3.5 w-3.5 text-[var(--color-primary)]" />
             {zone.radius_meters >= 1000 ? `${zone.radius_meters / 1000} km` : `${zone.radius_meters} m`} Geofence
           </span>
           {zone.ends_at && (
             <>
-              <span>//</span>
+              <span>�</span>
               <span className="flex items-center gap-1.5 text-amber-500">
                 <Clock className="h-3.5 w-3.5" />
                 Closes {new Date(zone.ends_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -281,27 +281,27 @@ export default function EventZoneDetailPage() {
 
       {/* "Who's Here" List */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between font-mono">
-          <h2 className="text-xs uppercase tracking-wider text-[var(--color-muted)] font-semibold">
+        <div className="flex items-center justify-between font-sans">
+          <h2 className="text-xs normal-case tracking-normal text-[var(--color-muted)] font-semibold">
             Who&rsquo;s Present in Zone ({members.length})
           </h2>
-          <span className="text-[10px] text-[var(--color-muted)]">
+          <span className="text-xs text-[var(--color-muted)]">
             Auto-refreshing 20s
           </span>
         </div>
 
         {members.length === 0 ? (
-          <div className="text-center py-16 rounded-xl border border-dashed border-[var(--color-border)] p-6 space-y-2 font-mono text-[var(--color-muted)]">
+          <div className="text-center py-16 rounded-xl border border-dashed border-[var(--color-border)] p-6 space-y-2 font-sans text-[var(--color-muted)]">
             <Users className="h-8 w-8 mx-auto opacity-40" />
-            <p className="text-xs uppercase tracking-wider">No other attendees in this geofence yet</p>
-            <p className="text-[11px]">
+            <p className="text-xs normal-case tracking-normal">No other attendees in this geofence yet</p>
+            <p className="text-xs">
               Share code <strong className="text-[var(--color-primary)]">{zone.join_code}</strong> with fellow attendees.
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {members.map((m) => {
-              const avatar = AVATARS[m.avatar_url || ''] || '👤';
+              const avatar = AVATARS[m.avatar_url || ''] || '??';
 
               return (
                 <div
@@ -320,12 +320,12 @@ export default function EventZoneDetailPage() {
                               {m.display_name}
                             </h3>
                             {m.user_id === zone.organizer_id && (
-                              <span className="px-1.5 py-0.2 rounded font-mono text-[9px] bg-[var(--color-primary)]/15 text-[var(--color-primary)] border border-[var(--color-primary)]/30 font-semibold uppercase">
+                              <span className="px-1.5 py-0.2 rounded font-sans text-xs bg-[var(--color-primary)]/15 text-[var(--color-primary)] border border-[var(--color-primary)]/30 font-semibold normal-case">
                                 Host
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] font-mono text-[var(--color-muted)]">
+                          <p className="text-xs font-sans text-[var(--color-muted)]">
                             {m.age_range} {m.gender ? `// ${m.gender}` : ''}
                           </p>
                         </div>
@@ -355,7 +355,7 @@ export default function EventZoneDetailPage() {
                         {m.interests.slice(0, 4).map((tag) => (
                           <span
                             key={tag}
-                            className="px-2 py-0.5 rounded font-mono text-[10px] bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-secondary)]"
+                            className="px-2 py-0.5 rounded font-sans text-xs bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-secondary)]"
                           >
                             #{tag}
                           </span>
@@ -364,11 +364,11 @@ export default function EventZoneDetailPage() {
                     )}
                   </div>
 
-                  <div className="pt-2 border-t border-[var(--color-border)] flex justify-end font-mono">
+                  <div className="pt-2 border-t border-[var(--color-border)] flex justify-end font-sans">
                     <Button
                       size="sm"
                       onClick={() => setTargetUser(m)}
-                      className="text-xs h-7 px-3 font-mono"
+                      className="text-xs h-7 px-3 font-sans"
                     >
                       <UserPlus className="h-3 w-3 mr-1" /> Connect
                     </Button>
@@ -383,8 +383,8 @@ export default function EventZoneDetailPage() {
       {/* Organizer Moderation Modal */}
       {selectedMember && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-          <div className="w-full max-w-xs rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] p-5 shadow-2xl space-y-3 font-mono text-xs">
-            <h3 className="font-semibold text-xs text-[var(--color-text)] uppercase tracking-wider">
+          <div className="w-full max-w-xs rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] p-5 shadow-2xl space-y-3 font-sans text-xs">
+            <h3 className="font-semibold text-xs text-[var(--color-text)] normal-case tracking-normal">
               Moderate: {selectedMember.display_name}
             </h3>
 
@@ -411,7 +411,7 @@ export default function EventZoneDetailPage() {
               variant="ghost"
               size="sm"
               onClick={() => setSelectedMember(null)}
-              className="w-full text-xs font-mono"
+              className="w-full text-xs font-sans"
             >
               Cancel
             </Button>
@@ -434,3 +434,4 @@ export default function EventZoneDetailPage() {
     </div>
   );
 }
+

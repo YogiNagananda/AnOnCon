@@ -126,6 +126,7 @@ export default function LoginPage() {
             <Input
               id="email"
               type="email"
+              autoComplete="email"
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -159,7 +160,8 @@ export default function LoginPage() {
             <Input
               id="password"
               type={showPassword ? 'text' : 'password'}
-              placeholder="••••••••"
+              autoComplete="current-password"
+              placeholder=""
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="pl-9 pr-9"
@@ -168,6 +170,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors"
             >
               {showPassword ? (
@@ -189,7 +192,7 @@ export default function LoginPage() {
           {loading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Signing in…
+              Signing in.
             </>
           ) : (
             'Sign in'
@@ -238,3 +241,4 @@ export default function LoginPage() {
     </div>
   );
 }
+

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,7 +32,14 @@ interface FilterPreset {
 }
 
 export default function DiscoverPage() {
-  const [activeTab, setActiveTab] = useState<'discover' | 'inbox'>('discover');
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const activeTab = searchParams.get('tab') === 'requests' ? 'inbox' : 'discover';
+  function setActiveTab(tab: 'discover' | 'inbox') {
+    router.replace(tab === 'inbox' ? '/dashboard/discover?tab=requests' : '/dashboard/discover', { scroll: false });
+  }
+  const latestRequest = useRef(0);
+  const [suggestedId, setSuggestedId] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<AnonymousProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
@@ -61,7 +69,8 @@ export default function DiscoverPage() {
   }
 
   // Fetch Profiles
-  async function fetchProfiles(customInterests?: string[]) {
+  const fetchProfiles = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -69,7 +78,7 @@ export default function DiscoverPage() {
       if (language !== 'all') params.set('language', language);
       if (country !== 'all') params.set('country', country);
 
-      const interestsToUse = customInterests ?? selectedInterests;
+      const interestsToUse = selectedInterests;
       if (interestsToUse.length > 0) {
         params.set('interests', interestsToUse.join(','));
       }
@@ -79,22 +88,28 @@ export default function DiscoverPage() {
 
       const res = await fetch(`/api/discovery?${params.toString()}`);
       const data = await res.json();
+      if (requestId !== latestRequest.current) return;
       if (res.ok) {
         setProfiles(data.profiles || []);
       } else {
         toast.error(data.error || 'Failed to fetch profiles');
       }
     } catch {
-      toast.error('An error occurred loading profiles');
+      if (requestId === latestRequest.current) toast.error('Could not load profiles');
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
-  }
+  }, [gender, language, country, randomMode, selectedInterests]);
 
   useEffect(() => {
-    loadPresets();
-    fetchProfiles();
-  }, [gender, language, country, randomMode]);
+    let active = true;
+    fetch('/api/discovery/presets')
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => { if (active && data) setPresets(data.presets || []); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+  useEffect(() => { fetchProfiles(); }, [fetchProfiles]);
 
   // Handle Random Mode presence pulse
   useEffect(() => {
@@ -108,18 +123,27 @@ export default function DiscoverPage() {
     }
     pulse();
     const interval = setInterval(pulse, 60000);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      fetch('/api/discovery/presence', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isAvailable: false }),
+        keepalive: true,
+      }).catch(() => {});
+    };
   }, [randomMode]);
 
   // "Pick Random" matching user
   function handlePickRandom() {
     if (profiles.length === 0) {
-      toast.info('No profiles available matching current band filters.');
+      toast.info('No profiles match these filters');
       return;
     }
     const randomIndex = Math.floor(Math.random() * profiles.length);
     const chosen = profiles[randomIndex];
-    toast.success(`Tuned to @${chosen.display_name}`);
+    setSuggestedId(chosen.id);
+    toast.success(`Suggested: @${chosen.display_name}`);
     const el = document.getElementById(`profile-${chosen.id}`);
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
@@ -166,9 +190,8 @@ export default function DiscoverPage() {
     if (preset.filters.country) setCountry(preset.filters.country);
     if (preset.filters.interests) {
       setSelectedInterests(preset.filters.interests);
-      fetchProfiles(preset.filters.interests);
     }
-    toast.info(`Band filter loaded: ${preset.name}`);
+    toast.info(`Filters applied: ${preset.name}`);
   }
 
   // Delete Preset
@@ -192,19 +215,19 @@ export default function DiscoverPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6 space-y-6 antialiased selection:bg-[var(--color-primary)] selection:text-white">
+    <div className="max-w-4xl mx-auto px-4 py-6 space-y-6 antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
       {/* Top Header & Channel Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--color-border)] pb-5">
         <div>
-          <div className="flex items-center gap-2 font-mono text-xs text-[var(--color-primary)] uppercase tracking-wider mb-1">
+          <div className="flex items-center gap-2 font-sans text-xs text-[var(--color-primary)] normal-case tracking-normal mb-1">
             <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-primary)]" />
-            <span>Campus Network // 18+ Peer Band</span>
+            <span>Find something in common</span>
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-[var(--color-text)]">
-            Broadcast Directory
+          <h1 className="text-xl font-medium tracking-tight text-[var(--color-text)]">
+            Discover people
           </h1>
           <p className="text-xs text-[var(--color-muted)] mt-0.5">
-            Discover anonymized peers on your frequency. Filter by shared topics, language, and region.
+            Browse profiles by interests, language, and region. Send a request to start a conversation.
           </p>
         </div>
 
@@ -213,7 +236,7 @@ export default function DiscoverPage() {
           <button
             type="button"
             onClick={() => setActiveTab('discover')}
-            className={`px-3 py-1.5 rounded-md text-xs font-mono transition-colors ${
+            className={`px-3 py-1.5 rounded-md text-xs font-sans transition-colors ${
               activeTab === 'discover'
                 ? 'bg-[var(--color-surface)] text-[var(--color-text)] font-medium shadow-sm border border-[var(--color-border)]'
                 : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
@@ -225,7 +248,7 @@ export default function DiscoverPage() {
           <button
             type="button"
             onClick={() => setActiveTab('inbox')}
-            className={`px-3 py-1.5 rounded-md text-xs font-mono transition-colors relative ${
+            className={`px-3 py-1.5 rounded-md text-xs font-sans transition-colors relative ${
               activeTab === 'inbox'
                 ? 'bg-[var(--color-surface)] text-[var(--color-text)] font-medium shadow-sm border border-[var(--color-border)]'
                 : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
@@ -234,7 +257,7 @@ export default function DiscoverPage() {
             <Inbox className="h-3.5 w-3.5 inline mr-1.5" />
             Requests
             {pendingRequestsCount > 0 && (
-              <span className="ml-1.5 px-1.5 py-0.2 rounded-full font-mono text-[10px] bg-[var(--color-primary)] text-white">
+              <span className="ml-1.5 px-1.5 py-0.2 rounded-full font-sans text-xs bg-[var(--color-primary)] text-[var(--color-primary-foreground)]">
                 {pendingRequestsCount}
               </span>
             )}
@@ -246,19 +269,21 @@ export default function DiscoverPage() {
         <RequestsInbox onCountChange={setPendingRequestsCount} />
       ) : (
         <>
-          {/* Controls Bar: Filters Toggle, Random Tuner, Random Pool */}
+          {/* Controls Bar: Filters Toggle, Suggest someoner, Random Pool */}
           <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant={showFilters ? 'primary' : 'outline'}
                 size="sm"
                 onClick={() => setShowFilters(!showFilters)}
-                className="font-mono text-xs"
+                aria-expanded={showFilters}
+                aria-controls="discovery-filters"
+                className="font-sans text-xs"
               >
                 <Filter className="h-3.5 w-3.5 mr-1.5" />
                 Filters
                 {selectedInterests.length > 0 && (
-                  <span className="ml-1.5 px-1.5 py-0.2 rounded font-mono text-[10px] bg-[var(--color-primary)]/20 text-[var(--color-primary)]">
+                  <span className="ml-1.5 px-1.5 py-0.2 rounded font-sans text-xs bg-[var(--color-primary)]/20 text-[var(--color-primary)]">
                     {selectedInterests.length}
                   </span>
                 )}
@@ -269,10 +294,10 @@ export default function DiscoverPage() {
                 size="sm"
                 onClick={handlePickRandom}
                 disabled={loading || profiles.length === 0}
-                className="font-mono text-xs"
+                className="font-sans text-xs"
               >
                 <Shuffle className="h-3.5 w-3.5 mr-1.5 text-[var(--color-primary)]" />
-                Random Tune
+                Suggest someone
               </Button>
             </div>
 
@@ -284,12 +309,12 @@ export default function DiscoverPage() {
                     randomMode ? 'text-emerald-500' : 'text-[var(--color-muted)]'
                   }`}
                 />
-                <div className="text-left font-mono">
+                <div className="text-left font-sans">
                   <p className="text-xs font-medium text-[var(--color-text)]">
-                    Active Pool
+                    Available to chat
                   </p>
-                  <p className="text-[10px] text-[var(--color-muted)]">
-                    15m presence
+                  <p className="text-xs text-[var(--color-muted)]">
+                    Shown to others while active
                   </p>
                 </div>
               </div>
@@ -298,6 +323,7 @@ export default function DiscoverPage() {
                 type="button"
                 role="switch"
                 aria-checked={randomMode}
+                aria-label="Available to chat"
                 onClick={() => setRandomMode(!randomMode)}
                 className={`relative w-9 h-5 rounded-full transition-colors ${
                   randomMode ? 'bg-emerald-500' : 'bg-[var(--color-border)]'
@@ -314,15 +340,15 @@ export default function DiscoverPage() {
 
           {/* Filter Panel Drawer */}
           {showFilters && (
-            <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-4 sm:p-5 space-y-4 shadow-sm animate-in fade-in duration-150">
+            <div id="discovery-filters" className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-4 sm:p-5 space-y-4 shadow-sm animate-in fade-in duration-150">
               <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-2.5">
-                <span className="text-xs font-mono uppercase tracking-wider text-[var(--color-text)] font-semibold">
-                  Band Parameters
+                <span className="text-xs font-sans normal-case tracking-normal text-[var(--color-text)] font-semibold">
+                  Filter people
                 </span>
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="text-xs font-mono text-[var(--color-muted)] hover:text-[var(--color-text)] flex items-center gap-1 transition-colors"
+                  className="text-xs font-sans text-[var(--color-muted)] hover:text-[var(--color-text)] flex items-center gap-1 transition-colors"
                 >
                   <RotateCcw className="h-3 w-3" /> Reset
                 </button>
@@ -331,10 +357,8 @@ export default function DiscoverPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {/* Gender */}
                 <div className="space-y-1">
-                  <label className="text-xs font-mono uppercase text-[var(--color-muted)]">
-                    Gender
-                  </label>
-                  <select
+                  <label htmlFor="filter-gender" className="text-xs text-[var(--color-muted)]">Gender</label>
+                  <select id="filter-gender"
                     value={gender}
                     onChange={(e) => setGender(e.target.value)}
                     className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs text-[var(--color-text)] focus:border-[var(--color-primary)] focus:outline-none"
@@ -350,10 +374,8 @@ export default function DiscoverPage() {
 
                 {/* Language */}
                 <div className="space-y-1">
-                  <label className="text-xs font-mono uppercase text-[var(--color-muted)]">
-                    Language
-                  </label>
-                  <select
+                  <label htmlFor="filter-language" className="text-xs text-[var(--color-muted)]">Language</label>
+                  <select id="filter-language"
                     value={language}
                     onChange={(e) => setLanguage(e.target.value)}
                     className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs text-[var(--color-text)] focus:border-[var(--color-primary)] focus:outline-none"
@@ -369,10 +391,8 @@ export default function DiscoverPage() {
 
                 {/* Country Area */}
                 <div className="space-y-1">
-                  <label className="text-xs font-mono uppercase text-[var(--color-muted)]">
-                    Region Scope
-                  </label>
-                  <select
+                  <label htmlFor="filter-country" className="text-xs text-[var(--color-muted)]">Country</label>
+                  <select id="filter-country"
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
                     className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs text-[var(--color-text)] focus:border-[var(--color-primary)] focus:outline-none"
@@ -391,11 +411,11 @@ export default function DiscoverPage() {
               {/* Interests Multi-Select */}
               <div className="space-y-2 pt-2 border-t border-[var(--color-border)]">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-mono uppercase text-[var(--color-muted)]">
-                    Topic Filter
+                  <label className="text-xs font-sans normal-case text-[var(--color-muted)]">
+                    Interests
                   </label>
                   {selectedInterests.length > 0 && (
-                    <span className="text-[10px] font-mono text-[var(--color-primary)]">
+                    <span className="text-xs font-sans text-[var(--color-primary)]">
                       [{selectedInterests.length} active]
                     </span>
                   )}
@@ -412,11 +432,10 @@ export default function DiscoverPage() {
                             ? selectedInterests.filter((i) => i !== item)
                             : [...selectedInterests, item];
                           setSelectedInterests(updated);
-                          fetchProfiles(updated);
                         }}
-                        className={`text-xs font-mono px-2.5 py-1 rounded transition-colors ${
+                        className={`text-xs font-sans px-2.5 py-1 rounded transition-colors ${
                           isSelected
-                            ? 'bg-[var(--color-primary)] text-white font-medium'
+                            ? 'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] font-medium'
                             : 'bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] border border-[var(--color-border)] hover:border-[var(--color-text-secondary)]'
                         }`}
                       >
@@ -429,8 +448,8 @@ export default function DiscoverPage() {
 
               {/* Saved Presets */}
               <div className="pt-3 border-t border-[var(--color-border)] space-y-2">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--color-muted)]">
-                  Saved Configurations
+                <span className="text-xs font-sans normal-case tracking-normal text-[var(--color-muted)]">
+                  Saved filters
                 </span>
 
                 {presets.length > 0 && (
@@ -438,7 +457,7 @@ export default function DiscoverPage() {
                     {presets.map((p) => (
                       <div
                         key={p.id}
-                        className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-xs font-mono text-[var(--color-text-secondary)]"
+                        className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-xs font-sans text-[var(--color-text-secondary)]"
                       >
                         <button
                           type="button"
@@ -462,15 +481,15 @@ export default function DiscoverPage() {
 
                 <div className="flex gap-2 max-w-sm pt-1">
                   <Input
-                    placeholder="Preset label (e.g. Campus Coders)"
+                    placeholder="Name these filters"
                     value={presetName}
                     onChange={(e) => setPresetName(e.target.value)}
-                    className="h-8 text-xs font-mono"
+                    className="h-8 text-xs font-sans"
                   />
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-8 text-xs font-mono shrink-0"
+                    className="h-8 text-xs font-sans shrink-0"
                     onClick={handleSavePreset}
                     disabled={savingPreset || !presetName.trim()}
                   >
@@ -483,27 +502,27 @@ export default function DiscoverPage() {
 
           {/* Profiles Grid */}
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-20 text-[var(--color-muted)] font-mono">
+            <div className="flex flex-col items-center justify-center py-20 text-[var(--color-muted)] font-sans">
               <Loader2 className="h-6 w-6 animate-spin text-[var(--color-primary)] mb-2" />
-              <p className="text-xs">Scanning broadsheet transmissions...</p>
+              <p className="text-xs">Loading profiles.</p>
             </div>
           ) : profiles.length === 0 ? (
             <div className="bg-[var(--color-surface)] border border-dashed border-[var(--color-border)] rounded-xl p-10 text-center">
               <Users className="h-8 w-8 text-[var(--color-muted)] mx-auto mb-2 opacity-50" />
               <h3 className="text-sm font-semibold text-[var(--color-text)]">
-                No active peers in this band
+                No profiles match yet
               </h3>
-              <p className="text-xs text-[var(--color-muted)] mt-1 mb-4 font-mono">
-                Widen topic tags, language filters, or regional scope.
+              <p className="text-xs text-[var(--color-muted)] mt-1 mb-4 font-sans">
+                Try fewer interests or a different language or country.
               </p>
-              <Button size="sm" variant="outline" onClick={resetFilters} className="font-mono text-xs">
-                <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Reset Band
+              <Button size="sm" variant="outline" onClick={resetFilters} className="font-sans text-xs">
+                <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Reset filters
               </Button>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {profiles.map((profile) => (
-                <div key={profile.id} id={`profile-${profile.id}`}>
+                <div key={profile.id} id={`profile-${profile.id}`} className={suggestedId === profile.id ? 'rounded-xl ring-2 ring-[var(--color-accent)] ring-offset-4 ring-offset-[var(--color-bg)]' : ''}>
                   <ProfileCard profile={profile} onRefresh={() => fetchProfiles()} />
                 </div>
               ))}
@@ -514,3 +533,4 @@ export default function DiscoverPage() {
     </div>
   );
 }
+

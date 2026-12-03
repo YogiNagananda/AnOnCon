@@ -59,9 +59,9 @@ interface ReportItem {
 }
 
 const AVATARS: Record<string, string> = {
-  fox: '🦊', wolf: '🐺', cat: '🐱', panda: '🐼',
-  owl: '🦉', dragon: '🐉', unicorn: '🦄', alien: '👽',
-  robot: '🤖', ghost: '👻', ninja: '🥷', astronaut: '🧑‍🚀',
+  fox: '??', wolf: '??', cat: '??', panda: '??',
+  owl: '??', dragon: '??', unicorn: '??', alien: '??',
+  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
 };
 
 export default function AdminDashboardPage() {
@@ -175,7 +175,7 @@ export default function AdminDashboardPage() {
       {/* Header & Refresh */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Reports & Moderation Queue</h1>
+          <h1 className="text-2xl font-medium tracking-tight text-white">Reports & Moderation Queue</h1>
           <p className="text-xs text-slate-400 mt-0.5">
             Real-time trust, safety, and community guidelines enforcement.
           </p>
@@ -199,8 +199,8 @@ export default function AdminDashboardPage() {
             <span className="text-xs font-medium">Total Users</span>
             <Users className="h-4 w-4 text-indigo-400" />
           </div>
-          <p className="text-2xl font-bold text-white">{stats ? stats.total_users : '—'}</p>
-          <span className="text-[11px] text-slate-500">Registered profiles</span>
+          <p className="text-2xl font-medium text-white">{stats ? stats.total_users : '-'}</p>
+          <span className="text-xs text-slate-500">Registered profiles</span>
         </div>
 
         <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 shadow-sm">
@@ -208,8 +208,8 @@ export default function AdminDashboardPage() {
             <span className="text-xs font-medium">Active Today</span>
             <Clock className="h-4 w-4 text-emerald-400" />
           </div>
-          <p className="text-2xl font-bold text-white">{stats ? stats.active_users_today : '—'}</p>
-          <span className="text-[11px] text-emerald-400/80">Online or seen today</span>
+          <p className="text-2xl font-medium text-white">{stats ? stats.active_users_today : '-'}</p>
+          <span className="text-xs text-emerald-400/80">Online or seen today</span>
         </div>
 
         <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 shadow-sm">
@@ -217,8 +217,8 @@ export default function AdminDashboardPage() {
             <span className="text-xs font-medium">Open Reports</span>
             <AlertTriangle className="h-4 w-4 text-amber-400" />
           </div>
-          <p className="text-2xl font-bold text-white">{stats ? stats.open_reports : '—'}</p>
-          <span className="text-[11px] text-amber-400/80">Awaiting moderator</span>
+          <p className="text-2xl font-medium text-white">{stats ? stats.open_reports : '-'}</p>
+          <span className="text-xs text-amber-400/80">Awaiting moderator</span>
         </div>
 
         <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 shadow-sm">
@@ -226,8 +226,8 @@ export default function AdminDashboardPage() {
             <span className="text-xs font-medium">Bans This Week</span>
             <Ban className="h-4 w-4 text-red-400" />
           </div>
-          <p className="text-2xl font-bold text-white">{stats ? stats.bans_this_week : '—'}</p>
-          <span className="text-[11px] text-red-400/80">Permanent restrictions</span>
+          <p className="text-2xl font-medium text-white">{stats ? stats.bans_this_week : '-'}</p>
+          <span className="text-xs text-red-400/80">Permanent restrictions</span>
         </div>
       </div>
 
@@ -315,13 +315,13 @@ export default function AdminDashboardPage() {
         <div className="space-y-4">
           {reports.map((report) => {
             const isUrgent = report.priority === 'urgent' || report.reason === 'appears under 18';
-            const reportedAvatar = AVATARS[report.reported?.avatar_url || ''] || '👤';
-            const reporterAvatar = AVATARS[report.reporter?.avatar_url || ''] || '👤';
+            const reportedAvatar = AVATARS[report.reported?.avatar_url || ''] || '??';
+            const reporterAvatar = AVATARS[report.reporter?.avatar_url || ''] || '??';
 
             return (
               <div
                 key={report.id}
-                className={`p-4 md:p-5 rounded-2xl border transition-all ${
+                className={`p-4 md:p-5 rounded-2xl border transition-colors ${
                   isUrgent
                     ? 'bg-red-950/20 border-red-500/40 shadow-sm shadow-red-950/50'
                     : 'bg-slate-900/80 border-slate-800'
@@ -331,12 +331,12 @@ export default function AdminDashboardPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div className="flex items-center gap-2">
                     {isUrgent && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-red-600 text-white animate-pulse">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium normal-case tracking-normal bg-red-600 text-white animate-pulse">
                         <ShieldAlert className="h-3 w-3" /> Urgent
                       </span>
                     )}
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider ${
+                      className={`px-2.5 py-0.5 rounded-full text-xs font-semibold normal-case tracking-normal ${
                         report.reason === 'appears under 18'
                           ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                           : report.reason === 'harassment'
@@ -347,7 +347,7 @@ export default function AdminDashboardPage() {
                       {report.reason}
                     </span>
 
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-xs text-slate-400">
                       Report #{report.id.slice(0, 8)}
                     </span>
                   </div>
@@ -361,7 +361,7 @@ export default function AdminDashboardPage() {
                 <div className="grid md:grid-cols-2 gap-4 my-3 p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs">
                   {/* Reported User */}
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">
+                    <span className="text-xs normal-case font-medium text-slate-500 tracking-normal">
                       Reported Subject
                     </span>
                     <div className="flex items-center gap-2.5 mt-1.5">
@@ -374,16 +374,16 @@ export default function AdminDashboardPage() {
                         </p>
                         <div className="flex items-center gap-2 mt-0.5">
                           {report.reported?.is_banned ? (
-                            <span className="text-[10px] text-red-400 font-semibold uppercase">Permanently Banned</span>
+                            <span className="text-xs text-red-400 font-semibold normal-case">Permanently Banned</span>
                           ) : report.reported?.is_suspended ? (
-                            <span className="text-[10px] text-amber-400 font-semibold uppercase">
+                            <span className="text-xs text-amber-400 font-semibold normal-case">
                               Auto-Suspended Until Review
                             </span>
                           ) : (
-                            <span className="text-[10px] text-emerald-400 font-medium">Account Active</span>
+                            <span className="text-xs text-emerald-400 font-medium">Account Active</span>
                           )}
                           <span className="text-slate-500">
-                            • {report.reported_past_actions_count} prior strike(s)
+                             {report.reported_past_actions_count} prior strike(s)
                           </span>
                         </div>
                       </div>
@@ -392,7 +392,7 @@ export default function AdminDashboardPage() {
 
                   {/* Reporter */}
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">
+                    <span className="text-xs normal-case font-medium text-slate-500 tracking-normal">
                       Reported By
                     </span>
                     <div className="flex items-center gap-2.5 mt-1.5">
@@ -403,7 +403,7 @@ export default function AdminDashboardPage() {
                         <p className="font-semibold text-slate-200 truncate">
                           {report.reporter?.display_name || 'Anonymous Reporter'}
                         </p>
-                        <p className="text-[10px] text-slate-400">ID: {report.reporter_id.slice(0, 8)}...</p>
+                        <p className="text-xs text-slate-400">ID: {report.reporter_id.slice(0, 8)}...</p>
                       </div>
                     </div>
                   </div>
@@ -412,10 +412,10 @@ export default function AdminDashboardPage() {
                 {/* Context Details (Message or Group) */}
                 {report.target_message && (
                   <div className="my-2.5 p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs">
-                    <span className="text-[10px] uppercase font-bold text-amber-400/90 tracking-wider flex items-center gap-1 mb-1">
+                    <span className="text-xs normal-case font-medium text-amber-400/90 tracking-normal flex items-center gap-1 mb-1">
                       <MessageSquare className="h-3 w-3" /> Flagged Message Content:
                     </span>
-                    <p className="text-slate-200 italic font-mono bg-slate-900/80 p-2 rounded-lg border border-slate-800">
+                    <p className="text-slate-200 italic font-sans bg-slate-900/80 p-2 rounded-lg border border-slate-800">
                       &ldquo;{report.target_message.content}&rdquo;
                     </p>
                   </div>
@@ -438,9 +438,9 @@ export default function AdminDashboardPage() {
 
                 {/* Action Buttons */}
                 <div className="mt-4 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-[11px] text-slate-400">
+                  <div className="text-xs text-slate-400">
                     Status:{' '}
-                    <span className="font-semibold text-slate-200 uppercase tracking-wide">
+                    <span className="font-semibold text-slate-200 normal-case tracking-wide">
                       {report.status}
                     </span>
                   </div>
@@ -501,7 +501,7 @@ export default function AdminDashboardPage() {
             <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
               <p className="text-slate-300">
                 Target User:{' '}
-                <span className="font-bold text-white">
+                <span className="font-medium text-white">
                   {selectedReport.reported?.display_name || selectedReport.reported_id}
                 </span>
               </p>
@@ -512,7 +512,7 @@ export default function AdminDashboardPage() {
 
             {actionType === 'suspend' && (
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-xs font-semibold normal-case tracking-normal text-slate-400 mb-1">
                   Suspension Duration
                 </label>
                 <select
@@ -528,7 +528,7 @@ export default function AdminDashboardPage() {
             )}
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-xs font-semibold normal-case tracking-normal text-slate-400 mb-1">
                 Moderation Reason (Required)
               </label>
               <input
@@ -541,7 +541,7 @@ export default function AdminDashboardPage() {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-xs font-semibold normal-case tracking-normal text-slate-400 mb-1">
                 Internal Admin Notes (Optional)
               </label>
               <textarea
@@ -577,3 +577,4 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+

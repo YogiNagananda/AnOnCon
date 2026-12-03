@@ -185,7 +185,7 @@ export default function SignupPage() {
         <h2 className="text-base font-medium text-[var(--color-text)]">Check your email</h2>
         <p className="text-xs text-[var(--color-muted)] max-w-xs">
           We&apos;ve sent a verification link to{' '}
-          <span className="font-mono text-[var(--color-text)]">{email}</span>. Click the
+          <span className="font-sans text-[var(--color-text)]">{email}</span>. Click the
           link to verify your account.
         </p>
         <Link
@@ -425,7 +425,7 @@ export default function SignupPage() {
           {loading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Creating account…
+              Creating account.
             </>
           ) : (
             'Create account'
@@ -479,3 +479,4 @@ export default function SignupPage() {
     </div>
   );
 }
+

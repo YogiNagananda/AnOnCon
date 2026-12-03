@@ -3,7 +3,7 @@ import { ArrowLeft, AlertTriangle } from 'lucide-react';
 import { Footer } from '@/components/layout/footer';
 
 export const metadata = {
-  title: 'Terms of Service — Anon Connect',
+  title: 'Terms of Service - Anon Connect',
   description: 'Anon Connect Terms of Service and user agreement.',
 };
 
@@ -22,8 +22,8 @@ export default function TermsOfServicePage() {
         <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 flex items-start gap-3 text-xs leading-relaxed">
           <AlertTriangle className="h-5 w-5 shrink-0 text-amber-400 mt-0.5" />
           <div>
-            <p className="font-bold uppercase tracking-wider text-amber-400">
-              Draft Template — Needs Legal Review
+            <p className="font-medium normal-case tracking-normal text-amber-400">
+              Draft Template - Needs Legal Review
             </p>
             <p className="mt-0.5 text-amber-300/80">
               This document is a functional draft prepared for technical compliance and must be reviewed and customized by qualified legal counsel prior to commercial launch.
@@ -89,3 +89,4 @@ export default function TermsOfServicePage() {
     </div>
   );
 }
+

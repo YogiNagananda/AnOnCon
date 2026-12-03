@@ -49,10 +49,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             </div>
 
             <div className="space-y-1.5">
-              <h2 className="text-base font-bold text-[var(--color-text)] tracking-tight">
+              <h2 className="text-base font-medium text-[var(--color-text)] tracking-tight">
                 Something went wrong
               </h2>
-              <p className="text-xs font-mono text-[var(--color-muted)] leading-relaxed">
+              <p className="text-xs font-sans text-[var(--color-muted)] leading-relaxed">
                 {this.state.error?.message || 'An unexpected interface error occurred on this screen.'}
               </p>
             </div>
@@ -61,7 +61,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               <button
                 type="button"
                 onClick={this.handleReset}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-mono font-medium bg-[var(--color-primary)] text-white hover:opacity-90 transition-opacity"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-sans font-medium bg-[var(--color-primary)] text-[var(--color-primary-foreground)] hover:opacity-90 transition-opacity"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Try again
@@ -69,7 +69,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="inline-flex items-center px-4 py-2 rounded-lg text-xs font-mono font-medium border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text)] hover:opacity-90 transition-opacity"
+                className="inline-flex items-center px-4 py-2 rounded-lg text-xs font-sans font-medium border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text)] hover:opacity-90 transition-opacity"
               >
                 Reload page
               </button>
@@ -82,3 +82,4 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return this.props.children;
   }
 }
+

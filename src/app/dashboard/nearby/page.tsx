@@ -27,9 +27,9 @@ import {
 import { toast } from 'sonner';
 
 const AVATARS: Record<string, string> = {
-  fox: '🦊', wolf: '🐺', cat: '🐱', panda: '🐼',
-  owl: '🦉', dragon: '🐉', unicorn: '🦄', alien: '👽',
-  robot: '🤖', ghost: '👻', ninja: '🥷', astronaut: '🧑‍🚀',
+  fox: '??', wolf: '??', cat: '??', panda: '??',
+  owl: '??', dragon: '??', unicorn: '??', alien: '??',
+  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
 };
 
 interface NearbyUser {
@@ -146,7 +146,7 @@ export default function NearbyPage() {
         }
 
         setIsNearbyActive(true);
-        toast.success('Nearby Mode armed. Coordinates snapped to ~110m cell.');
+        toast.success('Nearby is on');
         fetchNearbyUsers(lat, lon, radiusPref);
       } catch {
         toast.error('Failed to enable Nearby Mode');
@@ -264,7 +264,7 @@ export default function NearbyPage() {
         return;
       }
 
-      toast.success('Geofence clearance verified. Welcome.');
+      toast.success('You joined the event');
       router.push(`/dashboard/nearby/zones/${targetZone.id}`);
     } catch {
       toast.error('Error connecting to event zone');
@@ -274,23 +274,23 @@ export default function NearbyPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6 space-y-6 antialiased selection:bg-[var(--color-primary)] selection:text-white">
+    <div className="max-w-4xl mx-auto px-4 py-6 space-y-6 antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
       {/* Top Header & Tab Navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--color-border)] pb-5">
         <div>
-          <div className="flex items-center gap-2 font-mono text-xs text-[var(--color-primary)] uppercase tracking-wider mb-1">
+          <div className="flex items-center gap-2 font-sans text-xs text-[var(--color-primary)] normal-case tracking-normal mb-1">
             <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-primary)]" />
-            <span>Vicinity Radar // Fuzzed Local Bands</span>
+            <span>Nearby is optional</span>
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-[var(--color-text)]">
-            Nearby & Campus Events
+          <h1 className="text-xl font-medium tracking-tight text-[var(--color-text)]">
+            Nearby & events
           </h1>
           <p className="text-xs text-[var(--color-muted)] mt-0.5">
-            Discover anonymous peers in physical proximity. Exact coordinates are mathematically fuzzed before storing.
+            Find people around you or join an event. Location is shared as approximate distance bands.
           </p>
         </div>
 
-        <div className="inline-flex items-center self-start sm:self-auto p-1 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] font-mono text-xs">
+        <div className="inline-flex items-center self-start sm:self-auto p-1 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] font-sans text-xs">
           <button
             type="button"
             onClick={() => setActiveTab('nearby')}
@@ -316,48 +316,48 @@ export default function NearbyPage() {
         </div>
       </div>
 
-      {/* ──────────────── TAB 1: NEARBY MODE ──────────────── */}
+      {/* ���������������� TAB 1: NEARBY MODE ���������������� */}
       {activeTab === 'nearby' && (
         <div className="space-y-6">
           {!isNearbyActive ? (
             /* Opt-in Screen when Nearby Mode is OFF */
             <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-8 space-y-6 shadow-sm">
               <div className="space-y-1">
-                <span className="font-mono text-xs text-[var(--color-primary)] uppercase">
-                  ZERO EXACT TRACKING GUARANTEE
+                <span className="font-sans text-xs text-[var(--color-primary)] normal-case">
+                  You control when you're visible
                 </span>
-                <h2 className="text-lg font-bold text-[var(--color-text)]">
-                  Discover Peers in Your Physical Radius
+                <h2 className="text-lg font-medium text-[var(--color-text)]">
+                  See who's nearby
                 </h2>
                 <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed max-w-xl">
-                  Nearby Mode detects anonymous students in your vicinity. Your exact location is never stored, tracked, or broadcast to other devices.
+                  Nearby uses your location to find other members. The server converts coordinates to an approximate grid, and other members see a distance band.
                 </p>
               </div>
 
               {/* 3 Privacy Pillar Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-4 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] space-y-1.5">
-                  <div className="flex items-center gap-1.5 font-mono text-xs text-[var(--color-primary)] font-medium">
+                  <div className="flex items-center gap-1.5 font-sans text-xs text-[var(--color-primary)] font-medium">
                     <EyeOff className="h-3.5 w-3.5" />
-                    <span>~110m Grid Snapping</span>
+                    <span>Approximate location</span>
                   </div>
                   <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
-                    PostGIS snaps coordinates to an obfuscated regional grid cell. Triangulation is mathematically impossible.
+                    Locations are rounded to a grid of roughly 110 metres. This reduces precision but does not guarantee that your location cannot be inferred.
                   </p>
                 </div>
 
                 <div className="p-4 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] space-y-1.5">
-                  <div className="flex items-center gap-1.5 font-mono text-xs text-emerald-500 font-medium">
+                  <div className="flex items-center gap-1.5 font-sans text-xs text-emerald-500 font-medium">
                     <Radio className="h-3.5 w-3.5" />
-                    <span>Calm Distance Bands</span>
+                    <span>Distance bands</span>
                   </div>
                   <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
-                    Users only see broad frequency tiers: &ldquo;within 100 m&rdquo;, &ldquo;within 500 m&rdquo;, or &ldquo;within 1 km&rdquo;.
+                    Users only see approximate distances: &ldquo;within 100 m&rdquo;, &ldquo;within 500 m&rdquo;, or &ldquo;within 1 km&rdquo;.
                   </p>
                 </div>
 
                 <div className="p-4 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] space-y-1.5">
-                  <div className="flex items-center gap-1.5 font-mono text-xs text-amber-500 font-medium">
+                  <div className="flex items-center gap-1.5 font-sans text-xs text-amber-500 font-medium">
                     <Clock className="h-3.5 w-3.5" />
                     <span>30m Auto-Purge</span>
                   </div>
@@ -371,12 +371,12 @@ export default function NearbyPage() {
                 <Button
                   onClick={handleEnableNearby}
                   disabled={loadingNearby}
-                  className="font-mono text-xs px-6 py-2"
+                  className="font-sans text-xs px-6 py-2"
                 >
                   {loadingNearby ? (
                     <>
                       <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-                      Acquiring Fuzzed Coordinates...
+                      Getting your location.
                     </>
                   ) : (
                     'Arm Nearby Mode [ + ]'
@@ -388,21 +388,21 @@ export default function NearbyPage() {
             /* Active Nearby Mode Dashboard */
             <div className="space-y-4">
               {/* Active Control Bar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] gap-4 shadow-sm font-mono">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] gap-4 shadow-sm font-sans">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-emerald-500">
                     <Radio className="h-4 w-4" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="text-xs font-semibold text-[var(--color-text)] uppercase tracking-wider">
-                        Vicinity Radar Active
+                      <h3 className="text-xs font-semibold text-[var(--color-text)] normal-case tracking-normal">
+                        Nearby is on
                       </h3>
-                      <span className="px-1.5 py-0.2 rounded text-[10px] bg-emerald-500/15 border border-emerald-500/30 text-emerald-500">
-                        Live // 30m Auto-Purge
+                      <span className="px-1.5 py-0.2 rounded text-xs bg-emerald-500/15 border border-emerald-500/30 text-emerald-500">
+                        Presence expires after 30 minutes
                       </span>
                     </div>
-                    <p className="text-[11px] text-[var(--color-muted)] mt-0.5">
+                    <p className="text-xs text-[var(--color-muted)] mt-0.5">
                       Coordinates snapped to ~110m cell. Auto-refreshing every 30s.
                     </p>
                   </div>
@@ -414,7 +414,7 @@ export default function NearbyPage() {
                     variant="ghost"
                     onClick={() => fetchNearbyUsers()}
                     disabled={loadingNearby}
-                    className="text-xs font-mono h-8"
+                    className="text-xs font-sans h-8"
                     title="Refresh vicinity"
                   >
                     <RefreshCw className={`h-3 w-3 mr-1.5 ${loadingNearby ? 'animate-spin' : ''}`} />
@@ -424,7 +424,7 @@ export default function NearbyPage() {
                     size="sm"
                     variant="destructive"
                     onClick={handleDisableNearby}
-                    className="text-xs font-mono h-8"
+                    className="text-xs font-sans h-8"
                   >
                     Turn Off
                   </Button>
@@ -432,11 +432,11 @@ export default function NearbyPage() {
               </div>
 
               {/* Radius Preference Selector */}
-              <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] font-mono text-xs">
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] font-sans text-xs">
                 <div className="flex items-center gap-2">
                   <MapPin className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-                  <span className="uppercase tracking-wider text-[var(--color-muted)]">
-                    Scan Frequency Band:
+                  <span className="normal-case tracking-normal text-[var(--color-muted)]">
+                    Search radius
                   </span>
                 </div>
 
@@ -448,7 +448,7 @@ export default function NearbyPage() {
                       onClick={() => handleRadiusChange(r)}
                       className={`px-3 py-1 rounded text-xs transition-colors ${
                         radiusPref === r
-                          ? 'bg-[var(--color-primary)] text-white font-medium shadow-sm'
+                          ? 'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] font-medium shadow-sm'
                           : 'bg-[var(--color-surface-raised)] text-[var(--color-muted)] hover:text-[var(--color-text)] border border-[var(--color-border)]'
                       }`}
                     >
@@ -460,24 +460,24 @@ export default function NearbyPage() {
 
               {/* Nearby Users List */}
               {loadingNearby && nearbyUsers.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-16 font-mono text-xs text-[var(--color-muted)]">
+                <div className="flex flex-col items-center justify-center py-16 font-sans text-xs text-[var(--color-muted)]">
                   <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)] mb-2" />
                   <p>Scanning vicinity coordinates...</p>
                 </div>
               ) : nearbyUsers.length === 0 ? (
-                <div className="text-center py-16 rounded-xl border border-dashed border-[var(--color-border)] p-6 space-y-2 font-mono text-[var(--color-muted)]">
+                <div className="text-center py-16 rounded-xl border border-dashed border-[var(--color-border)] p-6 space-y-2 font-sans text-[var(--color-muted)]">
                   <Users className="h-8 w-8 mx-auto opacity-40" />
-                  <p className="text-xs uppercase tracking-wider">
+                  <p className="text-xs normal-case tracking-normal">
                     No anonymous peers detected within {radiusPref >= 1000 ? '1 km' : `${radiusPref} m`}
                   </p>
-                  <p className="text-[11px] text-[var(--color-muted)]">
+                  <p className="text-xs text-[var(--color-muted)]">
                     Try expanding search radius to 500m or 1km, or check back during campus fests.
                   </p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {nearbyUsers.map((u) => {
-                    const avatar = AVATARS[u.avatar_url || ''] || '👤';
+                    const avatar = AVATARS[u.avatar_url || ''] || '??';
 
                     return (
                       <div
@@ -494,14 +494,14 @@ export default function NearbyPage() {
                                 <h3 className="font-semibold text-sm text-[var(--color-text)] truncate">
                                   {u.display_name}
                                 </h3>
-                                <p className="text-[11px] font-mono text-[var(--color-muted)]">
+                                <p className="text-xs font-sans text-[var(--color-muted)]">
                                   {u.age_range} {u.gender ? `// ${u.gender}` : ''}
                                 </p>
                               </div>
                             </div>
 
                             {/* Distance Band Pill */}
-                            <span className="shrink-0 px-2 py-0.5 rounded font-mono text-[10px] bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 font-medium">
+                            <span className="shrink-0 px-2 py-0.5 rounded font-sans text-xs bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 font-medium">
                               {u.distance_band}
                             </span>
                           </div>
@@ -517,7 +517,7 @@ export default function NearbyPage() {
                               {u.interests.slice(0, 4).map((tag) => (
                                 <span
                                   key={tag}
-                                  className="px-2 py-0.5 rounded font-mono text-[10px] bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-secondary)]"
+                                  className="px-2 py-0.5 rounded font-sans text-xs bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-secondary)]"
                                 >
                                   #{tag}
                                 </span>
@@ -530,7 +530,7 @@ export default function NearbyPage() {
                           <Button
                             size="sm"
                             onClick={() => setTargetUser(u)}
-                            className="font-mono text-xs h-7 px-3"
+                            className="font-sans text-xs h-7 px-3"
                           >
                             <UserPlus className="h-3 w-3 mr-1" /> Connect
                           </Button>
@@ -545,7 +545,7 @@ export default function NearbyPage() {
         </div>
       )}
 
-      {/* ──────────────── TAB 2: EVENT ZONES ──────────────── */}
+      {/* ���������������� TAB 2: EVENT ZONES ���������������� */}
       {activeTab === 'zones' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -561,13 +561,13 @@ export default function NearbyPage() {
                 onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
                 placeholder="Enter 6-char zone code (e.g. FEST26)..."
                 maxLength={10}
-                className="border-0 bg-transparent focus-visible:ring-0 shadow-none font-mono uppercase text-xs h-8"
+                className="border-0 bg-transparent focus-visible:ring-0 shadow-none font-sans normal-case text-xs h-8"
               />
               <Button
                 type="submit"
                 size="sm"
                 disabled={!joinCodeInput.trim() || joiningZone}
-                className="font-mono text-xs px-3 h-8 shrink-0"
+                className="font-sans text-xs px-3 h-8 shrink-0"
               >
                 {joiningZone ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Enter Zone'}
               </Button>
@@ -575,7 +575,7 @@ export default function NearbyPage() {
 
             <Button
               onClick={() => setShowCreateZone(true)}
-              className="font-mono text-xs flex items-center justify-center gap-2 h-auto py-2.5"
+              className="font-sans text-xs flex items-center justify-center gap-2 h-auto py-2.5"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Create Event Zone</span>
@@ -583,15 +583,15 @@ export default function NearbyPage() {
           </div>
 
           {loadingZones ? (
-            <div className="flex flex-col items-center justify-center py-16 font-mono text-xs text-[var(--color-muted)]">
+            <div className="flex flex-col items-center justify-center py-16 font-sans text-xs text-[var(--color-muted)]">
               <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)] mb-2" />
               <p>Scanning campus event zones...</p>
             </div>
           ) : zones.length === 0 ? (
-            <div className="text-center py-16 rounded-xl border border-dashed border-[var(--color-border)] p-6 space-y-2 font-mono text-[var(--color-muted)]">
+            <div className="text-center py-16 rounded-xl border border-dashed border-[var(--color-border)] p-6 space-y-2 font-sans text-[var(--color-muted)]">
               <Calendar className="h-8 w-8 mx-auto opacity-40" />
-              <p className="text-xs uppercase tracking-wider">No active event zones in session</p>
-              <p className="text-[11px] text-[var(--color-muted)]">
+              <p className="text-xs normal-case tracking-normal">No active event zones in session</p>
+              <p className="text-xs text-[var(--color-muted)]">
                 Hosting a college fest or meetup? Create an event zone with a geofence.
               </p>
             </div>
@@ -605,7 +605,7 @@ export default function NearbyPage() {
                   <div className="space-y-2">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h3 className="font-bold text-sm text-[var(--color-text)]">
+                        <h3 className="font-medium text-sm text-[var(--color-text)]">
                           {z.name}
                         </h3>
                         {z.description && (
@@ -615,17 +615,17 @@ export default function NearbyPage() {
                         )}
                       </div>
 
-                      <span className="shrink-0 font-mono text-xs px-2 py-0.5 rounded bg-[var(--color-surface-raised)] text-[var(--color-primary)] border border-[var(--color-border)] font-medium">
+                      <span className="shrink-0 font-sans text-xs px-2 py-0.5 rounded bg-[var(--color-surface-raised)] text-[var(--color-primary)] border border-[var(--color-border)] font-medium">
                         {z.join_code}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-3 text-xs font-mono text-[var(--color-muted)]">
+                    <div className="flex items-center gap-3 text-xs font-sans text-[var(--color-muted)]">
                       <span className="flex items-center gap-1">
                         <Users className="h-3 w-3" />
                         [{z.member_count} present]
                       </span>
-                      <span>//</span>
+                      <span>�</span>
                       <span className="flex items-center gap-1">
                         <MapPin className="h-3 w-3" />
                         {z.radius_meters >= 1000
@@ -636,8 +636,8 @@ export default function NearbyPage() {
                     </div>
                   </div>
 
-                  <div className="pt-2 flex justify-between items-center border-t border-[var(--color-border)] font-mono">
-                    <span className="text-[11px] text-emerald-500 flex items-center gap-1.5">
+                  <div className="pt-2 flex justify-between items-center border-t border-[var(--color-border)] font-sans">
+                    <span className="text-xs text-emerald-500 flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                       active
                     </span>
@@ -646,9 +646,9 @@ export default function NearbyPage() {
                       <Button
                         size="sm"
                         variant={z.is_joined ? 'primary' : 'outline'}
-                        className="text-xs h-7 px-3 font-mono"
+                        className="text-xs h-7 px-3 font-sans"
                       >
-                        {z.is_joined ? 'Enter Zone' : 'View Hub'}
+                        {z.is_joined ? 'Enter Zone' : 'View event'}
                         <ArrowRight className="h-3 w-3 ml-1" />
                       </Button>
                     </Link>
@@ -664,18 +664,18 @@ export default function NearbyPage() {
       {showSafetyTips && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
           <div className="w-full max-w-md rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] p-6 shadow-2xl space-y-4 antialiased">
-            <div className="flex items-center gap-2.5 text-amber-500 font-mono text-xs uppercase">
+            <div className="flex items-center gap-2.5 text-amber-500 font-sans text-xs normal-case">
               <ShieldAlert className="h-4 w-4 shrink-0" />
               <span className="font-semibold">Vicinity Safety Parameters</span>
             </div>
 
             <div className="space-y-3 text-xs text-[var(--color-text-secondary)] leading-relaxed">
-              <div className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-500 font-mono">
+              <div className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-500 font-sans">
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>Never share your real name, phone number, address, or payment details.</span>
               </div>
 
-              <div className="space-y-2 font-mono text-[11px]">
+              <div className="space-y-2 font-sans text-xs">
                 <p className="flex items-center gap-2 text-[var(--color-text)]">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                   Exact GPS is snapped to ~110m cells before storing.
@@ -691,7 +691,7 @@ export default function NearbyPage() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--color-border)] font-mono text-xs">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--color-border)] font-sans text-xs">
               <Button variant="ghost" size="sm" onClick={() => setShowSafetyTips(false)}>
                 Cancel
               </Button>
@@ -703,7 +703,7 @@ export default function NearbyPage() {
                   handleEnableNearby();
                 }}
               >
-                I Understand, Arm Radar
+                Enable Nearby
               </Button>
             </div>
           </div>
@@ -810,7 +810,7 @@ function CreateZoneModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-[var(--color-muted)] hover:text-[var(--color-text)] font-mono text-xs"
+            className="text-[var(--color-muted)] hover:text-[var(--color-text)] font-sans text-xs"
           >
             [ esc ]
           </button>
@@ -818,8 +818,8 @@ function CreateZoneModal({
 
         <form onSubmit={handleCreate} className="space-y-4">
           <div>
-            <label className="text-xs font-mono uppercase text-[var(--color-muted)] block mb-1">
-              Event / Fest Moniker *
+            <label className="text-xs font-sans normal-case text-[var(--color-muted)] block mb-1">
+              Event name *
             </label>
             <Input
               value={name}
@@ -827,12 +827,12 @@ function CreateZoneModal({
               placeholder="e.g. Campus Tech Fest 2026"
               maxLength={80}
               required
-              className="font-mono text-xs"
+              className="font-sans text-xs"
             />
           </div>
 
           <div>
-            <label className="text-xs font-mono uppercase text-[var(--color-muted)] block mb-1">
+            <label className="text-xs font-sans normal-case text-[var(--color-muted)] block mb-1">
               Description
             </label>
             <textarea
@@ -845,9 +845,9 @@ function CreateZoneModal({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 font-mono">
+          <div className="grid grid-cols-2 gap-3 font-sans">
             <div>
-              <label className="text-xs uppercase text-[var(--color-muted)] block mb-1">
+              <label className="text-xs normal-case text-[var(--color-muted)] block mb-1">
                 Geofence Radius
               </label>
               <select
@@ -863,7 +863,7 @@ function CreateZoneModal({
             </div>
 
             <div>
-              <label className="text-xs uppercase text-[var(--color-muted)] block mb-1">
+              <label className="text-xs normal-case text-[var(--color-muted)] block mb-1">
                 Active Duration
               </label>
               <select
@@ -880,7 +880,7 @@ function CreateZoneModal({
           </div>
 
           <div>
-            <label className="text-xs font-mono uppercase text-[var(--color-muted)] block mb-1">
+            <label className="text-xs font-sans normal-case text-[var(--color-muted)] block mb-1">
               Custom Join Code (Optional)
             </label>
             <Input
@@ -888,17 +888,17 @@ function CreateZoneModal({
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder="Leave empty for auto-generated 6-char code"
               maxLength={8}
-              className="font-mono uppercase text-xs"
+              className="font-sans normal-case text-xs"
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[var(--color-border)] font-mono text-xs">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[var(--color-border)] font-sans text-xs">
             <Button variant="ghost" size="sm" type="button" onClick={onClose} disabled={loading}>
               Cancel
             </Button>
             <Button size="sm" type="submit" disabled={loading || !name.trim()}>
               {loading && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
-              Anchor Event Geofence
+              Create event zone
             </Button>
           </div>
         </form>
@@ -906,3 +906,4 @@ function CreateZoneModal({
     </div>
   );
 }
+

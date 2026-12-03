@@ -17,7 +17,7 @@ export function Card({
     <div
       className={`rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm ${
         hoverable
-          ? 'cursor-pointer transition-all hover:border-[var(--color-primary)]/30 hover:shadow-md'
+          ? 'cursor-pointer transition-colors hover:border-[var(--color-primary)]/30 hover:shadow-md'
           : ''
       } ${onClick ? 'cursor-pointer' : ''} ${className}`}
       onClick={onClick}
@@ -78,3 +78,4 @@ export function CardFooter({
     </div>
   );
 }
+

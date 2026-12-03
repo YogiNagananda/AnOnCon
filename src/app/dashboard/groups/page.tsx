@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GROUP_ICONS = ['💬', '🎮', '🎵', '📚', '🏃', '🎨', '🌍', '💡', '🤝', '⚡', '🔥', '🌟'];
+const GROUP_ICONS = ['??', '??', '??', '??', '??', '??', '??', '??', '??', '?', '??', '??'];
 
 interface GroupItem {
   id: string;
@@ -58,7 +58,7 @@ export default function GroupsPage() {
         if (data.my_groups) setMyGroups(data.my_groups);
       }
     } catch {
-      toast.error('Failed to load campus hubs');
+      toast.error('Could not load groups');
     } finally {
       setLoading(false);
     }
@@ -78,48 +78,48 @@ export default function GroupsPage() {
         return;
       }
       if (data.status === 'pending') {
-        toast.success('Join signal transmitted — pending moderator clearance');
+        toast.success('Join request sent');
       } else {
-        toast.success('Enrolled in hub!');
+        toast.success('You joined the group');
       }
       fetchGroups();
     } catch {
-      toast.error('Handshake request failed');
+      toast.error('Could not send request');
     } finally {
       setJoiningId(null);
     }
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6 space-y-6 antialiased selection:bg-[var(--color-primary)] selection:text-white">
+    <div className="max-w-4xl mx-auto px-4 py-6 space-y-6 antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--color-border)] pb-5">
         <div>
-          <div className="flex items-center gap-2 font-mono text-xs text-[var(--color-primary)] uppercase tracking-wider mb-1">
+          <div className="flex items-center gap-2 font-sans text-xs text-[var(--color-primary)] normal-case tracking-normal mb-1">
             <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-primary)]" />
-            <span>Campus Collectives // Hubs</span>
+            <span>Find your group</span>
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-[var(--color-text)]">
-            Campus Circles & Squads
+          <h1 className="text-xl font-medium tracking-tight text-[var(--color-text)]">
+            Groups
           </h1>
           <p className="text-xs text-[var(--color-muted)] mt-0.5">
-            Interest-based anonymous groups, late-night study guilds, and campus project teams.
+            Find a group for your interests, study sessions, or campus projects.
           </p>
         </div>
 
         <Button
           onClick={() => setShowCreate(true)}
-          className="font-mono text-xs self-start sm:self-auto"
+          className="font-sans text-xs self-start sm:self-auto"
         >
-          <Plus className="h-3.5 w-3.5 mr-1.5" /> Create Squad
+          <Plus className="h-3.5 w-3.5 mr-1.5" /> Create Group
         </Button>
       </div>
 
-      {/* My Active Squads */}
+      {/* My Active Groups */}
       {myGroups.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-mono uppercase tracking-wider text-[var(--color-muted)]">
+            <h2 className="text-xs font-sans normal-case tracking-normal text-[var(--color-muted)]">
               Enrolled Collectives ({myGroups.length})
             </h2>
           </div>
@@ -131,16 +131,16 @@ export default function GroupsPage() {
                 className="flex items-center gap-3 p-3 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-border)]/80 transition-colors shadow-sm group"
               >
                 <div className="w-10 h-10 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-xl shrink-0 select-none">
-                  {g.icon_url || '💬'}
+                  {g.icon_url || '??'}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-sm text-[var(--color-text)] truncate group-hover:text-[var(--color-primary)] transition-colors">
                     {g.name}
                   </p>
-                  <p className="text-[11px] font-mono text-[var(--color-muted)] flex items-center gap-1.5 mt-0.5">
+                  <p className="text-xs font-sans text-[var(--color-muted)] flex items-center gap-1.5 mt-0.5">
                     <Users className="h-3 w-3" />
                     <span>{g.max_members} cap</span>
-                    <span>//</span>
+                    <span>�</span>
                     {g.is_public ? (
                       <span className="flex items-center gap-1 text-emerald-500">
                         <Globe className="h-3 w-3" /> public
@@ -164,23 +164,23 @@ export default function GroupsPage() {
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Filter circles by moniker, hobby, or tag..."
-          className="pl-9 text-xs font-mono bg-[var(--color-surface)]"
+          placeholder="Search groups"
+          className="pl-9 text-xs font-sans bg-[var(--color-surface)]"
         />
       </div>
 
       {/* Groups Grid */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-16 font-mono text-xs text-[var(--color-muted)]">
+        <div className="flex flex-col items-center justify-center py-16 font-sans text-xs text-[var(--color-muted)]">
           <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)] mb-2" />
           <p>Scanning directory channels...</p>
         </div>
       ) : groups.length === 0 ? (
-        <div className="bg-[var(--color-surface)] border border-dashed border-[var(--color-border)] rounded-xl p-12 text-center text-[var(--color-muted)] font-mono">
+        <div className="bg-[var(--color-surface)] border border-dashed border-[var(--color-border)] rounded-xl p-12 text-center text-[var(--color-muted)] font-sans">
           <Users2 className="h-8 w-8 mx-auto mb-2 opacity-40" />
-          <p className="text-xs uppercase tracking-wider">
+          <p className="text-xs normal-case tracking-normal">
             {debouncedSearch
-              ? 'No hubs matched your search'
+              ? 'No groups match your search'
               : 'No public circles active yet. Establish the first one.'}
           </p>
         </div>
@@ -194,7 +194,7 @@ export default function GroupsPage() {
               <div className="space-y-2">
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-xl shrink-0 select-none">
-                    {g.icon_url || '💬'}
+                    {g.icon_url || '??'}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -202,11 +202,11 @@ export default function GroupsPage() {
                         {g.name}
                       </h3>
                       {g.is_public ? (
-                        <span title="Open hub">
+                        <span title="Public group">
                           <Globe className="h-3 w-3 text-emerald-500 shrink-0" />
                         </span>
                       ) : (
-                        <span title="Gated hub">
+                        <span title="Private group">
                           <Lock className="h-3 w-3 text-amber-500 shrink-0" />
                         </span>
                       )}
@@ -224,7 +224,7 @@ export default function GroupsPage() {
                     {g.tags.slice(0, 5).map((tag) => (
                       <span
                         key={tag}
-                        className="flex items-center gap-0.5 text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-secondary)]"
+                        className="flex items-center gap-0.5 text-xs font-sans px-2 py-0.5 rounded bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-secondary)]"
                       >
                         <Hash className="h-2.5 w-2.5" />
                         {tag}
@@ -235,15 +235,15 @@ export default function GroupsPage() {
               </div>
 
               <div className="flex items-center justify-between pt-2 border-t border-[var(--color-border)]">
-                <span className="text-[11px] font-mono text-[var(--color-muted)] flex items-center gap-1">
+                <span className="text-xs font-sans text-[var(--color-muted)] flex items-center gap-1">
                   <Users className="h-3 w-3" />
                   [{g.member_count ?? 0}/{g.max_members}]
                 </span>
 
                 {g.is_joined ? (
                   <Link href={`/dashboard/groups/${g.id}`}>
-                    <Button size="sm" variant="outline" className="font-mono text-xs h-7 px-3">
-                      Enter Hub
+                    <Button size="sm" variant="outline" className="font-sans text-xs h-7 px-3">
+                      Open group
                     </Button>
                   </Link>
                 ) : (
@@ -251,12 +251,12 @@ export default function GroupsPage() {
                     size="sm"
                     onClick={() => handleJoin(g.id)}
                     disabled={joiningId === g.id}
-                    className="font-mono text-xs h-7 px-3"
+                    className="font-sans text-xs h-7 px-3"
                   >
                     {joiningId === g.id ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
                     ) : g.is_public ? (
-                      'Join [ + ]'
+                      'Join group'
                     ) : (
                       'Request'
                     )}
@@ -268,7 +268,7 @@ export default function GroupsPage() {
         </div>
       )}
 
-      {/* Create Squad Modal */}
+      {/* Create Group Modal */}
       {showCreate && (
         <CreateGroupModal
           onClose={() => setShowCreate(false)}
@@ -293,13 +293,13 @@ function CreateGroupModal({
   const [desc, setDesc] = useState('');
   const [tags, setTags] = useState('');
   const [isPublic, setIsPublic] = useState(true);
-  const [icon, setIcon] = useState('💬');
+  const [icon, setIcon] = useState('??');
   const [loading, setLoading] = useState(false);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim() || name.length < 2) {
-      toast.error('Hub moniker must be at least 2 characters');
+      toast.error('Group name must be at least 2 characters');
       return;
     }
     setLoading(true);
@@ -324,10 +324,10 @@ function CreateGroupModal({
         toast.error(data.error);
         return;
       }
-      toast.success('Campus collective established!');
+      toast.success('Group created');
       onCreated(data.group.id);
     } catch {
-      toast.error('Network failure establishing collective');
+      toast.error('Could not create group');
     } finally {
       setLoading(false);
     }
@@ -338,17 +338,17 @@ function CreateGroupModal({
       <div className="w-full max-w-md rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] p-6 shadow-xl space-y-4 antialiased">
         <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-3">
           <div>
-            <span className="font-mono text-[10px] text-[var(--color-primary)] uppercase">
-              NEW COLLECTIVE
+            <span className="font-sans text-xs text-[var(--color-primary)] normal-case">
+              New group
             </span>
             <h2 className="text-base font-semibold text-[var(--color-text)]">
-              Establish Campus Squad
+              Create a group
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-[var(--color-muted)] hover:text-[var(--color-text)] font-mono text-sm"
+            className="text-[var(--color-muted)] hover:text-[var(--color-text)] font-sans text-sm"
           >
             [ esc ]
           </button>
@@ -357,8 +357,8 @@ function CreateGroupModal({
         <form onSubmit={handleCreate} className="space-y-4">
           {/* Glyph picker */}
           <div>
-            <label className="text-xs font-mono uppercase text-[var(--color-muted)] block mb-1.5">
-              Hub Monogram
+            <label className="text-xs font-sans normal-case text-[var(--color-muted)] block mb-1.5">
+              Group icon
             </label>
             <div className="flex flex-wrap gap-1.5">
               {GROUP_ICONS.map((em) => (
@@ -379,8 +379,8 @@ function CreateGroupModal({
           </div>
 
           <div>
-            <label className="text-xs font-mono uppercase text-[var(--color-muted)] block mb-1">
-              Hub Name *
+            <label className="text-xs font-sans normal-case text-[var(--color-muted)] block mb-1">
+              Group name *
             </label>
             <Input
               value={name}
@@ -388,18 +388,18 @@ function CreateGroupModal({
               placeholder="e.g. Midnight Audio Guild"
               maxLength={60}
               required
-              className="font-mono text-xs"
+              className="font-sans text-xs"
             />
           </div>
 
           <div>
-            <label className="text-xs font-mono uppercase text-[var(--color-muted)] block mb-1">
-              Mission Statement
+            <label className="text-xs font-sans normal-case text-[var(--color-muted)] block mb-1">
+              Description
             </label>
             <textarea
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
-              placeholder="Purpose of this squad, meetup details, or chat guidelines..."
+              placeholder="Purpose of this group, meetup details, or chat guidelines..."
               maxLength={500}
               rows={3}
               className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs text-[var(--color-text)] resize-none focus:border-[var(--color-primary)] focus:outline-none"
@@ -407,14 +407,14 @@ function CreateGroupModal({
           </div>
 
           <div>
-            <label className="text-xs font-mono uppercase text-[var(--color-muted)] block mb-1">
+            <label className="text-xs font-sans normal-case text-[var(--color-muted)] block mb-1">
               Tags (comma-separated)
             </label>
             <Input
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               placeholder="e.g. audio, design, chill"
-              className="font-mono text-xs"
+              className="font-sans text-xs"
             />
           </div>
 
@@ -434,14 +434,14 @@ function CreateGroupModal({
                 }`}
               />
             </button>
-            <span className="text-xs font-mono text-[var(--color-text)]">
+            <span className="text-xs font-sans text-[var(--color-text)]">
               {isPublic ? (
                 <span className="flex items-center gap-1.5 text-emerald-500 font-medium">
-                  <Globe className="h-3.5 w-3.5" /> Public — open broadcast
+                  <Globe className="h-3.5 w-3.5" /> Public - anyone can join
                 </span>
               ) : (
                 <span className="flex items-center gap-1.5 text-amber-500 font-medium">
-                  <Lock className="h-3.5 w-3.5" /> Private — clearance required
+                  <Lock className="h-3.5 w-3.5" /> Private - approval needed
                 </span>
               )}
             </span>
@@ -454,7 +454,7 @@ function CreateGroupModal({
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="font-mono text-xs"
+              className="font-sans text-xs"
             >
               Cancel
             </Button>
@@ -462,10 +462,10 @@ function CreateGroupModal({
               size="sm"
               type="submit"
               disabled={loading || !name.trim()}
-              className="font-mono text-xs"
+              className="font-sans text-xs"
             >
               {loading && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
-              Initialize Hub
+              Create group
             </Button>
           </div>
         </form>
@@ -473,3 +473,4 @@ function CreateGroupModal({
     </div>
   );
 }
+

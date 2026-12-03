@@ -34,7 +34,7 @@ import {
   SmilePlus,
 } from 'lucide-react';
 
-const REACTION_OPTIONS = ['👍', '❤️', '😂', '😮', '🔥', '👏'];
+const REACTION_OPTIONS = ['??', '??', '??', '??', '??', '??'];
 
 interface ReactionItem {
   id: string;
@@ -45,9 +45,9 @@ interface ReactionItem {
 }
 
 const AVATARS: Record<string, string> = {
-  fox: '🦊', wolf: '🐺', cat: '🐱', panda: '🐼',
-  owl: '🦉', dragon: '🐉', unicorn: '🦄', alien: '👽',
-  robot: '🤖', ghost: '👻', ninja: '🥷', astronaut: '🧑‍🚀',
+  fox: '??', wolf: '??', cat: '??', panda: '??',
+  owl: '??', dragon: '??', unicorn: '??', alien: '??',
+  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
 };
 
 interface MessageItem {
@@ -328,14 +328,14 @@ export default function ChatDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center flex-1 h-full font-mono text-xs text-[var(--color-muted)]">
+      <div className="flex flex-col items-center justify-center flex-1 h-full font-sans text-xs text-[var(--color-muted)]">
         <Loader2 className="h-6 w-6 animate-spin text-[var(--color-primary)] mb-2" />
-        <p>Connecting to secure frequency...</p>
+        <p>Loading conversation.</p>
       </div>
     );
   }
 
-  const avatarEmoji = AVATARS[otherUser?.avatar_url || ''] || '👤';
+  const avatarEmoji = AVATARS[otherUser?.avatar_url || ''] || '??';
 
   return (
     <div className="flex h-full w-full overflow-hidden select-none bg-[var(--color-bg)]">
@@ -369,23 +369,23 @@ export default function ChatDetailPage() {
 
             {/* Title & Online Status */}
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-[var(--color-text)] truncate flex items-center gap-1.5">
+              <h2 className="text-sm font-medium text-[var(--color-text)] truncate flex items-center gap-1.5">
                 <span>{otherUser?.display_name || 'Anonymous Peer'}</span>
                 {otherUser?.age && (
-                  <span className="text-[10px] font-mono text-[var(--color-muted)] font-normal">
+                  <span className="text-xs font-sans text-[var(--color-muted)] font-normal">
                     {otherUser.age}y
                   </span>
                 )}
               </h2>
-              <p className="text-[11px] font-mono text-[var(--color-muted)]">
+              <p className="text-xs font-sans text-[var(--color-muted)]">
                 {isOtherTyping ? (
                   <span className="text-emerald-500 font-medium animate-pulse">
-                    [ transmitting signal... ]
+                    Typing.
                   </span>
                 ) : otherUser?.is_online ? (
                   <span className="text-emerald-500 font-medium">active on band</span>
                 ) : (
-                  'signal idle'
+                  'Offline'
                 )}
               </p>
             </div>
@@ -458,7 +458,7 @@ export default function ChatDetailPage() {
               </button>
 
               {showMenu && (
-                <div className="absolute right-0 mt-1.5 w-44 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-lg z-30 py-1.5 text-xs font-mono">
+                <div className="absolute right-0 mt-1.5 w-44 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-lg z-30 py-1.5 text-xs font-sans">
                   <button
                     type="button"
                     onClick={handleClearChat}
@@ -495,29 +495,29 @@ export default function ChatDetailPage() {
         {/* Message Stream */}
         <div className="flex-1 overflow-y-auto px-4 py-5 space-y-4">
           {/* Subtle Safety Warning Pill */}
-          <div className="max-w-md mx-auto p-2 rounded-lg bg-[var(--color-surface)]/80 backdrop-blur-xs border border-[var(--color-border)] text-xs font-mono text-[var(--color-muted)] flex items-center gap-2 justify-center text-center shadow-xs">
+          <div className="max-w-md mx-auto p-2 rounded-lg bg-[var(--color-surface)]/80 backdrop-blur-xs border border-[var(--color-border)] text-xs font-sans text-[var(--color-muted)] flex items-center gap-2 justify-center text-center shadow-xs">
             <Lock className="h-3 w-3 text-emerald-500 shrink-0" />
-            <span>Anonymous handshake encrypted • Never share personal info or money.</span>
+            <span>Keep your phone number, address, and payment details private.</span>
           </div>
 
-          {/* Handshake Prompt Widget (matches Image 2 poll card) */}
-          {otherUser?.interests && otherUser.interests.length > 0 && (
+          {/* Conversation starter */}
+          {messages.length === 0 && otherUser?.interests && otherUser.interests.length > 0 && (
             <div className="max-w-md mx-auto my-3 p-3.5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-xs">
               <div className="flex items-center justify-between text-xs font-semibold text-[var(--color-text)] mb-1.5">
                 <span className="flex items-center gap-1.5">
                   <Radio className="w-3.5 h-3.5 text-emerald-500" />
-                  Mutual Frequencies
+                  Their interests
                 </span>
-                <span className="text-[10px] font-mono text-[var(--color-muted)]">Verified 18+</span>
+                <span className="text-xs font-sans text-[var(--color-muted)]">18+ only</span>
               </div>
-              <p className="text-[11px] text-[var(--color-muted)] font-mono mb-2.5">
-                Break the ice by exploring your shared interest spectrum:
+              <p className="text-xs text-[var(--color-muted)] font-sans mb-2.5">
+                An idea for your first message:
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {otherUser.interests.map((tag: string) => (
                   <span
                     key={tag}
-                    className="px-2 py-0.5 rounded-md text-[10px] font-mono font-medium bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)]"
+                    className="px-2 py-0.5 rounded-md text-xs font-sans font-medium bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)]"
                   >
                     #{tag}
                   </span>
@@ -528,8 +528,8 @@ export default function ChatDetailPage() {
 
           {/* Messages Feed */}
           {messages.length === 0 ? (
-            <div className="text-center py-16 text-[var(--color-muted)] font-mono">
-              <p className="text-xs uppercase tracking-wider">Channel established. Transmit the first message.</p>
+            <div className="text-center py-16 text-[var(--color-muted)] font-sans">
+              <p className="text-xs normal-case tracking-normal">You're connected. Say hello.</p>
             </div>
           ) : (
             messages.map((m) => {
@@ -554,21 +554,21 @@ export default function ChatDetailPage() {
                   <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} max-w-[75%]`}>
                     {/* Sender name for peer */}
                     {!isMe && (
-                      <span className="text-[10px] font-mono text-[var(--color-muted)] mb-1 ml-1">
-                        {otherUser?.display_name || 'Anonymous'} • {timeStr}
+                      <span className="text-xs font-sans text-[var(--color-muted)] mb-1 ml-1">
+                        {otherUser?.display_name || 'Anonymous'}  {timeStr}
                       </span>
                     )}
 
                     <div
-                      className={`rounded-2xl px-4 py-2.5 text-xs shadow-xs relative transition-all ${
+                      className={`rounded-2xl px-4 py-2.5 text-xs shadow-xs relative transition-colors ${
                         isMe
-                          ? 'bg-[var(--color-primary)] text-white dark:bg-white dark:text-black rounded-br-sm'
+                          ? 'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] dark:bg-white dark:text-black rounded-br-sm'
                           : 'bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] rounded-bl-sm'
                       }`}
                     >
                       {m.is_deleted ? (
-                        <span className="italic opacity-70 text-xs font-mono">
-                          Transmission deleted
+                        <span className="italic opacity-70 text-xs font-sans">
+                          Message deleted
                         </span>
                       ) : (
                         <p className="whitespace-pre-wrap break-words leading-relaxed font-sans">
@@ -578,7 +578,7 @@ export default function ChatDetailPage() {
 
                       {/* Footer for my messages */}
                       {isMe && (
-                        <div className="flex items-center gap-1 mt-1 justify-end text-[10px] font-mono opacity-80">
+                        <div className="flex items-center gap-1 mt-1 justify-end text-xs font-sans opacity-80">
                           <span>{timeStr}</span>
                           {!m.is_deleted && (
                             <span>
@@ -629,14 +629,14 @@ export default function ChatDetailPage() {
                               key={emoji}
                               type="button"
                               onClick={() => handleToggleReaction(m.id, emoji)}
-                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] border transition-colors ${
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs border transition-colors ${
                                 info.mine
                                   ? 'bg-[var(--color-primary)]/15 border-[var(--color-primary)]/40 text-[var(--color-text)]'
                                   : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'
                               }`}
                             >
                               <span>{emoji}</span>
-                              <span className="font-mono text-[10px]">{info.count}</span>
+                              <span className="font-sans text-xs">{info.count}</span>
                             </button>
                           ))}
 
@@ -646,7 +646,7 @@ export default function ChatDetailPage() {
                               onClick={() =>
                                 setActiveReactionMsgId(isPickerOpen ? null : m.id)
                               }
-                              className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded-full text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface)] transition-all"
+                              className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded-full text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface)] transition-colors"
                               title="React to message"
                               aria-label="React to message"
                             >
@@ -693,8 +693,8 @@ export default function ChatDetailPage() {
               type="text"
               value={text}
               onChange={(e) => handleTyping(e.target.value)}
-              placeholder="Transmit message..."
-              className="flex-1 bg-transparent border-0 text-xs font-mono focus:outline-none placeholder:text-[var(--color-muted)] text-[var(--color-text)]"
+              placeholder="Write a message"
+              className="flex-1 bg-transparent border-0 text-xs font-sans focus:outline-none placeholder:text-[var(--color-muted)] text-[var(--color-text)]"
               disabled={sending}
             />
 
@@ -728,7 +728,7 @@ export default function ChatDetailPage() {
         <aside className="hidden lg:flex flex-col w-80 border-l border-[var(--color-border)] bg-[var(--color-surface)] h-full overflow-y-auto shrink-0 select-none">
           {/* Drawer Header */}
           <div className="p-4 border-b border-[var(--color-border)] flex items-center justify-between">
-            <span className="font-mono text-xs uppercase tracking-wider text-[var(--color-muted)] font-semibold">
+            <span className="font-sans text-xs normal-case tracking-normal text-[var(--color-muted)] font-semibold">
               Peer Dossier
             </span>
             <button
@@ -745,15 +745,15 @@ export default function ChatDetailPage() {
             <div className="w-20 h-20 rounded-2xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-4xl mx-auto shadow-sm mb-3">
               {avatarEmoji}
             </div>
-            <h3 className="text-base font-bold text-[var(--color-text)]">
+            <h3 className="text-base font-medium text-[var(--color-text)]">
               {otherUser.display_name}
             </h3>
-            <p className="text-xs font-mono text-[var(--color-muted)] mt-0.5">
-              {otherUser.age ? `${otherUser.age} yrs old • ` : ''}
+            <p className="text-xs font-sans text-[var(--color-muted)] mt-0.5">
+              {otherUser.age ? `${otherUser.age} yrs old  ` : ''}
               {otherUser.is_online ? (
                 <span className="text-emerald-500 font-semibold">Online on Band</span>
               ) : (
-                <span>Signal Inactive</span>
+                <span>Offline</span>
               )}
             </p>
 
@@ -771,7 +771,7 @@ export default function ChatDetailPage() {
                     'voice'
                   )
                 }
-                className="flex-1 rounded-full font-mono text-xs"
+                className="flex-1 rounded-full font-sans text-xs"
               >
                 <Phone className="w-3.5 h-3.5 mr-1 text-emerald-500" /> Voice chat
               </Button>
@@ -787,7 +787,7 @@ export default function ChatDetailPage() {
                     'video'
                   )
                 }
-                className="flex-1 rounded-full font-mono text-xs"
+                className="flex-1 rounded-full font-sans text-xs"
               >
                 <Video className="w-3.5 h-3.5 mr-1" /> Video chat
               </Button>
@@ -795,12 +795,12 @@ export default function ChatDetailPage() {
           </div>
 
           {/* Dossier Body */}
-          <div className="p-4 space-y-4 font-mono text-xs">
+          <div className="p-4 space-y-4 font-sans text-xs">
             {/* Bio */}
             {otherUser.bio && (
               <div className="space-y-1">
-                <span className="text-[10px] uppercase tracking-wider text-[var(--color-muted)] font-semibold">
-                  Transmitted Bio
+                <span className="text-xs normal-case tracking-normal text-[var(--color-muted)] font-semibold">
+                  About
                 </span>
                 <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed font-sans bg-[var(--color-surface-raised)]/60 p-2.5 rounded-lg border border-[var(--color-border)]">
                   {otherUser.bio}
@@ -811,14 +811,14 @@ export default function ChatDetailPage() {
             {/* Interests / Frequencies */}
             {otherUser.interests && otherUser.interests.length > 0 && (
               <div className="space-y-1.5">
-                <span className="text-[10px] uppercase tracking-wider text-[var(--color-muted)] font-semibold">
+                <span className="text-xs normal-case tracking-normal text-[var(--color-muted)] font-semibold">
                   Tuned Topics
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {otherUser.interests.map((interest: string) => (
                     <span
                       key={interest}
-                      className="px-2 py-0.5 rounded-md text-[11px] bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)]"
+                      className="px-2 py-0.5 rounded-md text-xs bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)]"
                     >
                       #{interest}
                     </span>
@@ -829,12 +829,12 @@ export default function ChatDetailPage() {
 
             {/* Privacy & Trust Badge */}
             <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 space-y-1">
-              <div className="flex items-center gap-1.5 font-bold">
+              <div className="flex items-center gap-1.5 font-medium">
                 <ShieldCheck className="w-4 h-4 shrink-0" />
-                <span>Verified Handshake</span>
+                <span>About this connection</span>
               </div>
-              <p className="text-[11px] leading-relaxed">
-                Both profiles verified 18+. IP addresses and metadata are stripped from message channels.
+              <p className="text-xs leading-relaxed">
+                You connected by accepting a request. You can block or report this person at any time.
               </p>
             </div>
 
@@ -846,7 +846,7 @@ export default function ChatDetailPage() {
                 className="w-full flex items-center justify-between p-2 rounded-lg text-amber-500 hover:bg-amber-500/10 transition-colors"
               >
                 <span className="flex items-center gap-2">
-                  <Flag className="w-3.5 h-3.5" /> Report Signal Abuse
+                  <Flag className="w-3.5 h-3.5" /> Report conversation
                 </span>
               </button>
               <button
@@ -885,3 +885,4 @@ export default function ChatDetailPage() {
     </div>
   );
 }
+

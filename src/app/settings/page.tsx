@@ -184,7 +184,7 @@ export default function SettingsPage() {
       toast.error('Failed to update visibility');
     } else {
       toast.success(
-        newValue ? 'Callsign visible on discovery frequency' : 'Callsign hidden from discovery'
+        newValue ? 'Profile visible in Discover' : 'Profile hidden from discovery'
       );
     }
   }
@@ -240,7 +240,7 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--color-bg)] flex items-center justify-center font-mono text-xs text-[var(--color-muted)]">
+      <div className="min-h-screen bg-[var(--color-bg)] flex items-center justify-center font-sans text-xs text-[var(--color-muted)]">
         <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)] mr-2" />
         <span>Loading parameters...</span>
       </div>
@@ -248,7 +248,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] antialiased selection:bg-[var(--color-primary)] selection:text-white">
+    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
       {/* Header */}
       <div className="sticky top-0 z-10 bg-[var(--color-surface)] border-b border-[var(--color-border)]">
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
@@ -262,8 +262,8 @@ export default function SettingsPage() {
           </button>
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-primary)]" />
-            <h1 className="text-sm font-mono font-bold uppercase tracking-wider text-[var(--color-text)]">
-              System Parameters // Settings
+            <h1 className="text-sm font-sans font-medium normal-case tracking-normal text-[var(--color-text)]">
+              System Parameters � Settings
             </h1>
           </div>
         </div>
@@ -272,9 +272,9 @@ export default function SettingsPage() {
       <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
         {/* Profile Section */}
         <section className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl overflow-hidden shadow-sm">
-          <div className="px-4 py-3 border-b border-[var(--color-border)] flex items-center gap-2 font-mono text-xs text-[var(--color-text)] font-semibold uppercase tracking-wider">
+          <div className="px-4 py-3 border-b border-[var(--color-border)] flex items-center gap-2 font-sans text-xs text-[var(--color-text)] font-semibold normal-case tracking-normal">
             <User className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-            <span>Callsign & Identity</span>
+            <span>Profile & Identity</span>
           </div>
 
           <div className="divide-y divide-[var(--color-border)] text-xs">
@@ -282,26 +282,26 @@ export default function SettingsPage() {
             <div className="px-4 py-3.5 flex items-center justify-between">
               <div>
                 <p className="font-medium text-[var(--color-text)]">Display Pseudonym</p>
-                <p className="font-mono text-[11px] text-[var(--color-muted)] mt-0.5">
-                  [ anon // {profile?.display_name} ]
+                <p className="font-sans text-xs text-[var(--color-muted)] mt-0.5">
+                  [ anon � {profile?.display_name} ]
                 </p>
               </div>
               {canChangeName() ? (
                 <button
                   type="button"
                   onClick={() => setEditSection(editSection === 'name' ? null : 'name')}
-                  className="font-mono text-xs text-[var(--color-primary)] hover:underline"
+                  className="font-sans text-xs text-[var(--color-primary)] hover:underline"
                 >
                   Edit
                 </button>
               ) : (
-                <p className="font-mono text-[10px] text-[var(--color-muted)]">
+                <p className="font-sans text-xs text-[var(--color-muted)]">
                   Cooldown until {getNameCooldownDate()}
                 </p>
               )}
             </div>
             {editSection === 'name' && (
-              <div className="px-4 py-3 space-y-3 bg-[var(--color-surface-raised)] font-mono">
+              <div className="px-4 py-3 space-y-3 bg-[var(--color-surface-raised)] font-sans">
                 <Input
                   value={displayName}
                   onChange={(e) =>
@@ -333,14 +333,14 @@ export default function SettingsPage() {
             <div className="px-4 py-3.5 flex items-center justify-between">
               <div className="min-w-0 pr-4">
                 <p className="font-medium text-[var(--color-text)]">Broadcast Bio</p>
-                <p className="text-[11px] text-[var(--color-text-secondary)] line-clamp-1 mt-0.5">
+                <p className="text-xs text-[var(--color-text-secondary)] line-clamp-1 mt-0.5">
                   {profile?.bio || 'No bio configured'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditSection(editSection === 'bio' ? null : 'bio')}
-                className="font-mono text-xs text-[var(--color-primary)] hover:underline shrink-0"
+                className="font-sans text-xs text-[var(--color-primary)] hover:underline shrink-0"
               >
                 Edit
               </button>
@@ -354,7 +354,7 @@ export default function SettingsPage() {
                   rows={3}
                   className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs text-[var(--color-text)] resize-none focus:outline-none"
                 />
-                <div className="flex items-center justify-between font-mono text-[10px] text-[var(--color-muted)]">
+                <div className="flex items-center justify-between font-sans text-xs text-[var(--color-muted)]">
                   <span>
                     {bio.length}/{MAX_BIO_LENGTH}
                   </span>
@@ -366,11 +366,11 @@ export default function SettingsPage() {
                         setBio(profile!.bio || '');
                         setEditSection(null);
                       }}
-                      className="font-mono text-xs"
+                      className="font-sans text-xs"
                     >
                       Cancel
                     </Button>
-                    <Button size="sm" onClick={handleSave} disabled={saving} className="font-mono text-xs">
+                    <Button size="sm" onClick={handleSave} disabled={saving} className="font-sans text-xs">
                       {saving ? 'Saving...' : 'Save'}
                     </Button>
                   </div>
@@ -382,17 +382,17 @@ export default function SettingsPage() {
             <div className="px-4 py-3.5 flex items-center justify-between">
               <div>
                 <p className="font-medium text-[var(--color-text)]">Topic Tags</p>
-                <div className="flex flex-wrap gap-1 mt-1 font-mono">
+                <div className="flex flex-wrap gap-1 mt-1 font-sans">
                   {(profile?.interests || []).slice(0, 4).map((i) => (
                     <span
                       key={i}
-                      className="text-[10px] bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-secondary)] px-2 py-0.5 rounded"
+                      className="text-xs bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-secondary)] px-2 py-0.5 rounded"
                     >
                       #{i}
                     </span>
                   ))}
                   {(profile?.interests?.length || 0) > 4 && (
-                    <span className="text-[10px] text-[var(--color-muted)] px-1">
+                    <span className="text-xs text-[var(--color-muted)] px-1">
                       +{(profile?.interests?.length || 0) - 4} more
                     </span>
                   )}
@@ -401,14 +401,14 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setEditSection(editSection === 'interests' ? null : 'interests')}
-                className="font-mono text-xs text-[var(--color-primary)] hover:underline shrink-0"
+                className="font-sans text-xs text-[var(--color-primary)] hover:underline shrink-0"
               >
                 Edit
               </button>
             </div>
             {editSection === 'interests' && (
               <div className="px-4 py-3 space-y-3 bg-[var(--color-surface-raised)]">
-                <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto font-mono text-xs">
+                <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto font-sans text-xs">
                   {INTERESTS_LIST.map((interest) => (
                     <button
                       key={interest}
@@ -424,7 +424,7 @@ export default function SettingsPage() {
                       }
                       className={`px-2.5 py-1 rounded text-xs transition-colors ${
                         interests.includes(interest)
-                          ? 'bg-[var(--color-primary)] text-white font-medium'
+                          ? 'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] font-medium'
                           : 'bg-[var(--color-surface)] text-[var(--color-text-secondary)] border border-[var(--color-border)] hover:border-[var(--color-text-secondary)]'
                       }`}
                     >
@@ -432,7 +432,7 @@ export default function SettingsPage() {
                     </button>
                   ))}
                 </div>
-                <div className="flex justify-end gap-2 font-mono text-xs">
+                <div className="flex justify-end gap-2 font-sans text-xs">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -454,20 +454,20 @@ export default function SettingsPage() {
             <div className="px-4 py-3.5 flex items-center justify-between">
               <div className="min-w-0 pr-4">
                 <p className="font-medium text-[var(--color-text)]">Mood Status</p>
-                <p className="font-mono text-[11px] text-[var(--color-muted)] line-clamp-1 mt-0.5">
+                <p className="font-sans text-xs text-[var(--color-muted)] line-clamp-1 mt-0.5">
                   {profile?.mood_status || 'No status set'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditSection(editSection === 'mood' ? null : 'mood')}
-                className="font-mono text-xs text-[var(--color-primary)] hover:underline shrink-0"
+                className="font-sans text-xs text-[var(--color-primary)] hover:underline shrink-0"
               >
                 Edit
               </button>
             </div>
             {editSection === 'mood' && (
-              <div className="px-4 py-3 space-y-3 bg-[var(--color-surface-raised)] font-mono">
+              <div className="px-4 py-3 space-y-3 bg-[var(--color-surface-raised)] font-sans">
                 <Input
                   value={moodStatus}
                   onChange={(e) => setMoodStatus(e.target.value)}
@@ -475,7 +475,7 @@ export default function SettingsPage() {
                   maxLength={60}
                   className="text-xs"
                 />
-                <div className="flex items-center justify-between text-[10px] text-[var(--color-muted)]">
+                <div className="flex items-center justify-between text-xs text-[var(--color-muted)]">
                   <span>{moodStatus.length}/60</span>
                   <div className="flex gap-2">
                     {profile?.mood_status && (
@@ -510,7 +510,7 @@ export default function SettingsPage() {
 
         {/* Privacy Section */}
         <section className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl overflow-hidden shadow-sm">
-          <div className="px-4 py-3 border-b border-[var(--color-border)] flex items-center gap-2 font-mono text-xs text-[var(--color-text)] font-semibold uppercase tracking-wider">
+          <div className="px-4 py-3 border-b border-[var(--color-border)] flex items-center gap-2 font-sans text-xs text-[var(--color-text)] font-semibold normal-case tracking-normal">
             <Shield className="h-3.5 w-3.5 text-emerald-500" />
             <span>Broadcast Discovery</span>
           </div>
@@ -518,8 +518,8 @@ export default function SettingsPage() {
             <div className="px-4 py-3.5 flex items-center justify-between text-xs">
               <div>
                 <p className="font-medium text-[var(--color-text)]">Active in Directory Pool</p>
-                <p className="text-[11px] text-[var(--color-muted)] mt-0.5">
-                  When disabled, peers cannot find your callsign through broad discovery
+                <p className="text-xs text-[var(--color-muted)] mt-0.5">
+                  When disabled, peers cannot find your profile in Discover
                 </p>
               </div>
               <button
@@ -542,7 +542,7 @@ export default function SettingsPage() {
             <div className="px-4 py-3.5 flex items-center justify-between text-xs">
               <div className="pr-4">
                 <p className="font-medium text-[var(--color-text)]">Read Receipts</p>
-                <p className="text-[11px] text-[var(--color-muted)] mt-0.5">
+                <p className="text-xs text-[var(--color-muted)] mt-0.5">
                   Allow peers to see when you have read their messages
                 </p>
               </div>
@@ -567,12 +567,12 @@ export default function SettingsPage() {
 
         {/* Appearance Section */}
         <section className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl overflow-hidden shadow-sm">
-          <div className="px-4 py-3 border-b border-[var(--color-border)] flex items-center gap-2 font-mono text-xs text-[var(--color-text)] font-semibold uppercase tracking-wider">
+          <div className="px-4 py-3 border-b border-[var(--color-border)] flex items-center gap-2 font-sans text-xs text-[var(--color-text)] font-semibold normal-case tracking-normal">
             <Palette className="h-3.5 w-3.5 text-[var(--color-primary)]" />
             <span>Visual Theme</span>
           </div>
           <div className="p-4">
-            <div className="grid grid-cols-3 gap-2 font-mono text-xs">
+            <div className="grid grid-cols-3 gap-2 font-sans text-xs">
               {[
                 { value: 'light', icon: Sun, label: 'Light' },
                 { value: 'dark', icon: Moon, label: 'Dark' },
@@ -598,33 +598,33 @@ export default function SettingsPage() {
 
         {/* Danger Zone */}
         <section className="bg-[var(--color-surface)] border border-red-500/20 rounded-xl overflow-hidden shadow-sm">
-          <div className="px-4 py-3 border-b border-red-500/20 flex items-center gap-2 font-mono text-xs text-red-500 font-semibold uppercase tracking-wider">
+          <div className="px-4 py-3 border-b border-red-500/20 flex items-center gap-2 font-sans text-xs text-red-500 font-semibold normal-case tracking-normal">
             <Trash2 className="h-3.5 w-3.5" />
-            <span>Danger Zone // Purge Account</span>
+            <span>Danger Zone � Purge Account</span>
           </div>
           <div className="p-4">
             {!showDeleteConfirm ? (
               <Button
                 variant="destructive"
                 size="sm"
-                className="w-full font-mono text-xs h-8"
+                className="w-full font-sans text-xs h-8"
                 onClick={() => setShowDeleteConfirm(true)}
               >
                 Delete Account & Purge Identity
               </Button>
             ) : (
-              <div className="space-y-3 font-mono text-xs">
+              <div className="space-y-3 font-sans text-xs">
                 <p className="text-red-500 font-medium">
                   Irreversible operation: all messages, contacts, and presence data will be purged.
                 </p>
-                <p className="text-[11px] text-[var(--color-muted)]">
+                <p className="text-xs text-[var(--color-muted)]">
                   Type <strong>DELETE</strong> to confirm purge:
                 </p>
                 <Input
                   value={deleteConfirmText}
                   onChange={(e) => setDeleteConfirmText(e.target.value)}
                   placeholder="Type DELETE"
-                  className="text-xs font-mono h-8"
+                  className="text-xs font-sans h-8"
                 />
                 <div className="flex gap-2">
                   <Button
@@ -654,15 +654,15 @@ export default function SettingsPage() {
         </section>
 
         {/* About & Guidelines */}
-        <section className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl overflow-hidden shadow-sm font-mono text-xs">
-          <div className="px-4 py-3 border-b border-[var(--color-border)] flex items-center gap-2 text-[var(--color-text)] font-semibold uppercase tracking-wider">
+        <section className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl overflow-hidden shadow-sm font-sans text-xs">
+          <div className="px-4 py-3 border-b border-[var(--color-border)] flex items-center gap-2 text-[var(--color-text)] font-semibold normal-case tracking-normal">
             <Info className="h-3.5 w-3.5 text-[var(--color-muted)]" />
             <span>Network Architecture</span>
           </div>
           <div className="divide-y divide-[var(--color-border)]">
             <div className="px-4 py-3 flex items-center justify-between">
               <span className="text-[var(--color-text)]">Network Build</span>
-              <span className="text-[var(--color-muted)]">2.0.0 broadsheet</span>
+              <span className="text-[var(--color-muted)]">Anon Connect</span>
             </div>
             <Link
               href="/safety"
@@ -677,3 +677,4 @@ export default function SettingsPage() {
     </div>
   );
 }
+

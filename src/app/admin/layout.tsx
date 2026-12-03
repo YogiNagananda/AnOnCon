@@ -14,8 +14,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-base tracking-wide text-white">Anon Connect Admin</span>
-                <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 font-semibold border border-red-500/30">
+                <span className="font-medium text-base tracking-wide text-white">Anon Connect Admin</span>
+                <span className="text-xs normal-case font-sans px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 font-semibold border border-red-500/30">
                   Moderator Console
                 </span>
               </div>
@@ -40,3 +40,4 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     </div>
   );
 }
+

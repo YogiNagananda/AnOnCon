@@ -3,7 +3,7 @@ import { ArrowLeft, AlertTriangle } from 'lucide-react';
 import { Footer } from '@/components/layout/footer';
 
 export const metadata = {
-  title: 'Privacy Policy — Anon Connect',
+  title: 'Privacy Policy - Anon Connect',
   description: 'Anon Connect Privacy Policy and data protection overview.',
 };
 
@@ -22,8 +22,8 @@ export default function PrivacyPolicyPage() {
         <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 flex items-start gap-3 text-xs leading-relaxed">
           <AlertTriangle className="h-5 w-5 shrink-0 text-amber-400 mt-0.5" />
           <div>
-            <p className="font-bold uppercase tracking-wider text-amber-400">
-              Draft Template — Needs Legal Review
+            <p className="font-medium normal-case tracking-normal text-amber-400">
+              Draft Template - Needs Legal Review
             </p>
             <p className="mt-0.5 text-amber-300/80">
               This privacy policy outline is designed for technical data flow transparency and must be reviewed by privacy counsel before full public deployment.
@@ -47,7 +47,7 @@ export default function PrivacyPolicyPage() {
           <section className="space-y-2">
             <h2 className="text-base font-semibold text-[var(--color-text)]">2. Ephemeral Location Fuzzing & Nearby Privacy</h2>
             <p>
-              When you opt in to Nearby Mode, your real coordinates are never stored in raw form and never revealed to other users. Coordinates are snapped server-side to a coarse regional grid block and jittered with pseudo-random hourly shifts to prevent triangulation.
+              When you opt in to Nearby Mode, your real coordinates are never stored in raw form and never revealed to other users. Coordinates are rounded server-side to a regional grid with an hourly offset. These measures reduce precision; they do not guarantee that a location cannot be inferred.
             </p>
             <ul className="list-disc list-inside space-y-1 pl-2">
               <li>Other users only see coarse distance bands (&ldquo;within 100 m&rdquo;, &ldquo;within 500 m&rdquo;, &ldquo;within 1 km&rdquo;). Exact meters and GPS points are stripped before transmission.</li>
@@ -83,3 +83,4 @@ export default function PrivacyPolicyPage() {
     </div>
   );
 }
+

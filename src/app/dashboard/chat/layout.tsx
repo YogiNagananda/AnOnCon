@@ -18,9 +18,9 @@ import {
 } from 'lucide-react';
 
 const AVATARS: Record<string, string> = {
-  fox: '🦊', wolf: '🐺', cat: '🐱', panda: '🐼',
-  owl: '🦉', dragon: '🐉', unicorn: '🦄', alien: '👽',
-  robot: '🤖', ghost: '👻', ninja: '🥷', astronaut: '🧑‍🚀',
+  fox: '??', wolf: '??', cat: '??', panda: '??',
+  owl: '??', dragon: '??', unicorn: '??', alien: '??',
+  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
 };
 
 interface ChatItem {
@@ -85,8 +85,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
     });
   }, [chats, searchQuery, filterType]);
 
-  const pinnedChats = filteredChats.slice(0, 2);
-  const regularChats = filteredChats.slice(2);
+
 
   return (
     <div className="flex h-[calc(100vh-4rem)] md:h-screen overflow-hidden bg-[var(--color-bg)]">
@@ -102,22 +101,22 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
             <button
               type="button"
               onClick={() => setFilterType((prev) => (prev === 'all' ? 'unread' : 'all'))}
-              className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors"
+              className="flex items-center gap-1.5 text-xs font-sans normal-case tracking-normal text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors"
             >
-              <span>{filterType === 'all' ? 'ALL CHATS' : 'UNREAD ONLY'}</span>
+              <span>{filterType === 'all' ? 'All chats' : 'Unread'}</span>
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
             <Link
               href="/dashboard/discover"
               className="p-1 rounded-md text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-raised)] transition-colors"
-              title="Tune into Directory"
+              title="Find someone to talk to"
             >
               <Plus className="w-4 h-4" />
             </Link>
           </div>
 
           <div className="flex items-center justify-between">
-            <h1 className="text-xl font-bold tracking-tight text-[var(--color-text)]">
+            <h1 className="text-xl font-medium tracking-tight text-[var(--color-text)]">
               Messages <span className="text-[var(--color-muted)] text-base font-normal">({chats.length})</span>
             </h1>
           </div>
@@ -130,7 +129,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search conversations..."
-              className="w-full pl-9 pr-3 py-1.5 text-xs font-mono rounded-full bg-[var(--color-surface-raised)] border border-[var(--color-border)] placeholder:text-[var(--color-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] text-[var(--color-text)]"
+              className="w-full pl-9 pr-3 py-1.5 text-xs font-sans rounded-full bg-[var(--color-surface-raised)] border border-[var(--color-border)] placeholder:text-[var(--color-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] text-[var(--color-text)]"
             />
           </div>
         </div>
@@ -138,64 +137,32 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
         {/* Conversation List */}
         <div className="flex-1 overflow-y-auto px-2 py-3 space-y-4">
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-12 font-mono text-xs text-[var(--color-muted)]">
+            <div className="flex flex-col items-center justify-center py-12 font-sans text-xs text-[var(--color-muted)]">
               <Loader2 className="w-5 h-5 animate-spin text-[var(--color-primary)] mb-2" />
-              <p>Scanning channels...</p>
+              <p>Loading conversations.</p>
             </div>
           ) : filteredChats.length === 0 ? (
-            <div className="text-center py-12 px-4 space-y-3 font-mono">
+            <div className="text-center py-12 px-4 space-y-3 font-sans">
               <Radio className="w-8 h-8 text-[var(--color-muted)] mx-auto opacity-40" />
               <p className="text-xs text-[var(--color-text)] font-semibold">
                 {searchQuery ? 'No matching peers' : 'No active messages'}
               </p>
-              <p className="text-[11px] text-[var(--color-muted)]">
-                Connect with anonymous peers in Discover or Squads.
+              <p className="text-xs text-[var(--color-muted)]">
+                Find people in Discover or join a group.
               </p>
               <Link
                 href="/dashboard/discover"
-                className="inline-block px-3 py-1.5 text-xs font-mono rounded-md bg-[var(--color-surface-raised)] border border-[var(--color-border)] hover:bg-[var(--color-primary)] hover:text-white transition-colors"
+                className="inline-block px-3 py-1.5 text-xs font-sans rounded-md bg-[var(--color-surface-raised)] border border-[var(--color-border)] hover:bg-[var(--color-primary)] hover:text-[var(--color-primary-foreground)] transition-colors"
               >
                 Find Peers
               </Link>
             </div>
           ) : (
-            <>
-              {/* PINNED SECTION */}
-              {pinnedChats.length > 0 && (
-                <div>
-                  <p className="px-3 pb-1.5 text-[10px] font-mono uppercase tracking-wider text-[var(--color-muted)] font-semibold">
-                    Pinned
-                  </p>
-                  <div className="space-y-1">
-                    {pinnedChats.map((chat) => (
-                      <ConversationCard
-                        key={chat.id}
-                        chat={chat}
-                        isActive={pathname === `/dashboard/chat/${chat.id}`}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* ALL MESSAGES SECTION */}
-              {regularChats.length > 0 && (
-                <div>
-                  <p className="px-3 pb-1.5 text-[10px] font-mono uppercase tracking-wider text-[var(--color-muted)] font-semibold">
-                    All Messages
-                  </p>
-                  <div className="space-y-1">
-                    {regularChats.map((chat) => (
-                      <ConversationCard
-                        key={chat.id}
-                        chat={chat}
-                        isActive={pathname === `/dashboard/chat/${chat.id}`}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </>
+            <div className="space-y-1">
+              {filteredChats.map((chat) => (
+                <ConversationCard key={chat.id} chat={chat} isActive={pathname === `/dashboard/chat/${chat.id}`} />
+              ))}
+            </div>
           )}
         </div>
       </aside>
@@ -219,7 +186,7 @@ function ConversationCard({
   chat: ChatItem;
   isActive: boolean;
 }) {
-  const emoji = AVATARS[chat.otherUser?.avatar_url || ''] || '👤';
+  const emoji = AVATARS[chat.otherUser?.avatar_url || ''] || '??';
   const hasUnread = chat.unreadCount > 0;
   const timeStr = chat.lastMessage?.created_at
     ? new Date(chat.lastMessage.created_at).toLocaleTimeString([], {
@@ -231,7 +198,7 @@ function ConversationCard({
   return (
     <Link
       href={`/dashboard/chat/${chat.id}`}
-      className={`flex items-center justify-between p-2.5 rounded-xl transition-all ${
+      className={`flex items-center justify-between p-2.5 rounded-xl transition-colors ${
         isActive
           ? 'bg-[var(--color-surface-raised)] border border-[var(--color-border)] shadow-xs'
           : 'hover:bg-[var(--color-surface-raised)]/60'
@@ -254,20 +221,20 @@ function ConversationCard({
             <p
               className={`text-xs truncate ${
                 hasUnread || isActive
-                  ? 'font-bold text-[var(--color-text)]'
+                  ? 'font-medium text-[var(--color-text)]'
                   : 'font-semibold text-[var(--color-text)]'
               }`}
             >
               {chat.otherUser?.display_name || 'Anonymous Peer'}
             </p>
           </div>
-          <p className="text-[11px] text-[var(--color-muted)] truncate mt-0.5">
+          <p className="text-xs text-[var(--color-muted)] truncate mt-0.5">
             {chat.lastMessage?.is_deleted ? (
               <span className="italic opacity-70">Message deleted</span>
             ) : chat.lastMessage?.content ? (
               chat.lastMessage.content
             ) : (
-              <span className="italic opacity-60">Connected handshake</span>
+              <span className="italic opacity-60">Say hello</span>
             )}
           </p>
         </div>
@@ -276,12 +243,12 @@ function ConversationCard({
       {/* Meta (Time & Unread Badge) */}
       <div className="flex flex-col items-end gap-1 shrink-0 pl-2">
         {timeStr && (
-          <span className="text-[10px] font-mono text-[var(--color-muted)]">
+          <span className="text-xs font-sans text-[var(--color-muted)]">
             {timeStr}
           </span>
         )}
         {hasUnread && (
-          <span className="px-1.5 py-0.2 rounded-full font-mono text-[10px] font-bold bg-emerald-500 text-white shadow-xs">
+          <span className="px-1.5 py-0.2 rounded-full font-sans text-xs font-medium bg-emerald-500 text-white shadow-xs">
             +{chat.unreadCount}
           </span>
         )}
@@ -289,3 +256,4 @@ function ConversationCard({
     </Link>
   );
 }
+

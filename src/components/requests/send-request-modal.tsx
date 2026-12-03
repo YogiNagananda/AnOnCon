@@ -65,7 +65,7 @@ export function SendRequestModal({
         </p>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
+          <label className="text-xs font-semibold normal-case tracking-normal text-[var(--color-muted)]">
             Intro Message (Optional)
           </label>
           <textarea
@@ -102,3 +102,4 @@ export function SendRequestModal({
     </Modal>
   );
 }
+

@@ -73,7 +73,7 @@ export function ReportModal({
         </div>
 
         <div className="space-y-2">
-          <label className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
+          <label className="text-xs font-semibold normal-case tracking-normal text-[var(--color-muted)]">
             Select Reason
           </label>
           <div className="space-y-2">
@@ -81,7 +81,7 @@ export function ReportModal({
               <label
                 key={r.value}
                 onClick={() => setReason(r.value)}
-                className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
                   reason === r.value
                     ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-white'
                     : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-muted)] hover:border-slate-600'
@@ -105,7 +105,7 @@ export function ReportModal({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
+          <label className="text-xs font-semibold normal-case tracking-normal text-[var(--color-muted)]">
             Additional Details (Optional)
           </label>
           <textarea
@@ -136,3 +136,4 @@ export function ReportModal({
     </Modal>
   );
 }
+

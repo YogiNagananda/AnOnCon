@@ -30,18 +30,18 @@ interface AvatarOption {
 }
 
 const AVATAR_OPTIONS: AvatarOption[] = [
-  { id: 'fox', name: 'Fox', glyph: '🦊' },
-  { id: 'wolf', name: 'Wolf', glyph: '🐺' },
-  { id: 'cat', name: 'Cat', glyph: '🐱' },
-  { id: 'panda', name: 'Panda', glyph: '🐼' },
-  { id: 'owl', name: 'Owl', glyph: '🦉' },
-  { id: 'dragon', name: 'Dragon', glyph: '🐉' },
-  { id: 'unicorn', name: 'Unicorn', glyph: '🦄' },
-  { id: 'alien', name: 'Alien', glyph: '👽' },
-  { id: 'robot', name: 'Robot', glyph: '🤖' },
-  { id: 'ghost', name: 'Ghost', glyph: '👻' },
-  { id: 'ninja', name: 'Ninja', glyph: '🥷' },
-  { id: 'astronaut', name: 'Astronaut', glyph: '🧑‍🚀' },
+  { id: 'fox', name: 'Fox', glyph: '??' },
+  { id: 'wolf', name: 'Wolf', glyph: '??' },
+  { id: 'cat', name: 'Cat', glyph: '??' },
+  { id: 'panda', name: 'Panda', glyph: '??' },
+  { id: 'owl', name: 'Owl', glyph: '??' },
+  { id: 'dragon', name: 'Dragon', glyph: '??' },
+  { id: 'unicorn', name: 'Unicorn', glyph: '??' },
+  { id: 'alien', name: 'Alien', glyph: '??' },
+  { id: 'robot', name: 'Robot', glyph: '??' },
+  { id: 'ghost', name: 'Ghost', glyph: '??' },
+  { id: 'ninja', name: 'Ninja', glyph: '??' },
+  { id: 'astronaut', name: 'Astronaut', glyph: '?????' },
 ];
 
 const MONTHS = [
@@ -209,7 +209,7 @@ function OnboardingContent() {
         return;
       }
 
-      toast.success('Anon profile created. Welcome to the broadsheet.');
+      toast.success('Your profile is ready');
       router.push('/dashboard');
     } catch {
       toast.error('Network error while completing profile');
@@ -244,17 +244,17 @@ function OnboardingContent() {
     : Array.from({ length: 31 }, (_, i) => i + 1);
 
   return (
-    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] flex flex-col items-center justify-center p-4 sm:p-6 antialiased selection:bg-[var(--color-primary)] selection:text-white">
+    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] flex flex-col items-center justify-center p-4 sm:p-6 antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
       <div className="w-full max-w-lg space-y-6">
         {/* Header telemetry / step meter */}
         <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between text-xs font-mono text-[var(--color-muted)]">
-            <span className="inline-flex items-center gap-1.5 uppercase tracking-wider text-[var(--color-text-secondary)]">
+          <div className="flex items-center justify-between text-xs font-sans text-[var(--color-muted)]">
+            <span className="inline-flex items-center gap-1.5 normal-case tracking-normal text-[var(--color-text-secondary)]">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-primary)]" />
               Stage {String(displayStep).padStart(2, '0')} / {String(totalSteps).padStart(2, '0')}
             </span>
-            <span className="uppercase tracking-widest text-[var(--color-primary)] font-medium">
-              // {currentLabel}
+            <span className="normal-case tracking-widest text-[var(--color-primary)] font-medium">
+              � {currentLabel}
             </span>
           </div>
 
@@ -278,7 +278,7 @@ function OnboardingContent() {
           {step === 0 && needsDob && (
             <div className="space-y-6">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[var(--color-surface-raised)] border border-[var(--color-border)] font-mono text-xs text-[var(--color-primary)]">
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[var(--color-surface-raised)] border border-[var(--color-border)] font-sans text-xs text-[var(--color-primary)]">
                   <Shield className="w-3.5 h-3.5" />
                   <span>MANDATORY 18+ REQUIREMENT</span>
                 </div>
@@ -292,7 +292,7 @@ function OnboardingContent() {
 
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-xs font-mono uppercase text-[var(--color-muted)] mb-1.5">Month</label>
+                  <label className="block text-xs font-sans normal-case text-[var(--color-muted)] mb-1.5">Month</label>
                   <select
                     value={dobMonth}
                     onChange={(e) => setDobMonth(e.target.value)}
@@ -307,7 +307,7 @@ function OnboardingContent() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-mono uppercase text-[var(--color-muted)] mb-1.5">Day</label>
+                  <label className="block text-xs font-sans normal-case text-[var(--color-muted)] mb-1.5">Day</label>
                   <select
                     value={dobDay}
                     onChange={(e) => setDobDay(e.target.value)}
@@ -322,7 +322,7 @@ function OnboardingContent() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-mono uppercase text-[var(--color-muted)] mb-1.5">Year</label>
+                  <label className="block text-xs font-sans normal-case text-[var(--color-muted)] mb-1.5">Year</label>
                   <select
                     value={dobYear}
                     onChange={(e) => setDobYear(e.target.value)}
@@ -350,12 +350,12 @@ function OnboardingContent() {
           {step === 1 && (
             <div className="space-y-6">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--color-primary)]">
+                <div className="inline-flex items-center gap-1.5 font-sans text-xs text-[var(--color-primary)]">
                   <Fingerprint className="w-3.5 h-3.5" />
                   <span>CAMPUS CALLSIGN</span>
                 </div>
                 <h2 className="text-xl font-semibold tracking-tight text-[var(--color-text)]">
-                  Choose your pseudonym
+                  Choose a handle
                 </h2>
                 <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
                   This is the sole handle other students see. Never use your real name, student ID, or personal contact.
@@ -368,26 +368,26 @@ function OnboardingContent() {
                     placeholder="e.g. shadow_rover"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
-                    className="pr-10 font-mono"
+                    className="pr-10 font-sans"
                     maxLength={30}
                     autoFocus
                   />
                   <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
                     {nameChecking && <Loader2 className="h-4 w-4 animate-spin text-[var(--color-muted)]" />}
                     {!nameChecking && nameAvailable === true && (
-                      <span className="flex items-center gap-1 text-xs font-mono text-emerald-500">
+                      <span className="flex items-center gap-1 text-xs font-sans text-emerald-500">
                         <Check className="h-3.5 w-3.5" />
                       </span>
                     )}
                     {!nameChecking && nameAvailable === false && (
-                      <span className="flex items-center gap-1 text-xs font-mono text-red-500">
+                      <span className="flex items-center gap-1 text-xs font-sans text-red-500">
                         <X className="h-3.5 w-3.5" />
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs font-mono text-[var(--color-muted)]">
+                <div className="flex items-center justify-between text-xs font-sans text-[var(--color-muted)]">
                   <span>3-30 chars: a-z, 0-9, underscore</span>
                   {nameAvailable === true && (
                     <span className="text-emerald-500 font-medium">Available</span>
@@ -399,9 +399,9 @@ function OnboardingContent() {
 
                 {/* Identity preview */}
                 <div className="p-3 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-between">
-                  <span className="text-xs font-mono text-[var(--color-muted)]">Signal tag preview:</span>
-                  <span className="font-mono text-xs font-medium text-[var(--color-text)]">
-                    [ anon // {displayName || 'callsign'} ]
+                  <span className="text-xs font-sans text-[var(--color-muted)]">Your handle:</span>
+                  <span className="font-sans text-xs font-medium text-[var(--color-text)]">
+                    @{displayName || 'your_handle'}
                   </span>
                 </div>
               </div>
@@ -412,15 +412,15 @@ function OnboardingContent() {
           {step === 2 && (
             <div className="space-y-6">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--color-primary)]">
+                <div className="inline-flex items-center gap-1.5 font-sans text-xs text-[var(--color-primary)]">
                   <Smile className="w-3.5 h-3.5" />
                   <span>IDENTITY MASK</span>
                 </div>
                 <h2 className="text-xl font-semibold tracking-tight text-[var(--color-text)]">
-                  Select your mask
+                  Choose an avatar
                 </h2>
                 <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
-                  Your broadcast identifier across discover, nearby radio bands, and anonymous audio channels.
+                  Pick an avatar to use across your profile and conversations.
                 </p>
               </div>
 
@@ -440,7 +440,7 @@ function OnboardingContent() {
                       <span className="text-2xl mb-1 transition-transform group-hover:scale-105">
                         {avatar.glyph}
                       </span>
-                      <span className="text-xs font-mono font-medium text-[var(--color-text)] tracking-tight">
+                      <span className="text-xs font-sans font-medium text-[var(--color-text)] tracking-tight">
                         {avatar.name}
                       </span>
                       {isSelected && (
@@ -457,21 +457,21 @@ function OnboardingContent() {
           {step === 3 && (
             <div className="space-y-6">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--color-primary)]">
+                <div className="inline-flex items-center gap-1.5 font-sans text-xs text-[var(--color-primary)]">
                   <Compass className="w-3.5 h-3.5" />
                   <span>BROADCAST NOTES</span>
                 </div>
                 <h2 className="text-xl font-semibold tracking-tight text-[var(--color-text)]">
-                  About your frequency
+                  A little about you
                 </h2>
                 <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
-                  Basic context so matching algorithms and nearby peers know who is transmitting.
+                  Help people find something in common with you.
                 </p>
               </div>
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-[var(--color-muted)] mb-1.5">
+                  <label className="block text-xs font-sans normal-case tracking-normal text-[var(--color-muted)] mb-1.5">
                     Gender Identity
                   </label>
                   <select
@@ -490,10 +490,10 @@ function OnboardingContent() {
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-mono uppercase tracking-wider text-[var(--color-muted)]">
-                      Bio statement (candid & concise)
+                    <label className="block text-xs font-sans normal-case tracking-normal text-[var(--color-muted)]">
+                      About you
                     </label>
-                    <span className="text-xs font-mono text-[var(--color-muted)]">
+                    <span className="text-xs font-sans text-[var(--color-muted)]">
                       {bio.length}/{MAX_BIO_LENGTH}
                     </span>
                   </div>
@@ -508,7 +508,7 @@ function OnboardingContent() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-[var(--color-muted)] mb-2">
+                  <label className="block text-xs font-sans normal-case tracking-normal text-[var(--color-muted)] mb-2">
                     Languages Spoken
                   </label>
                   <div className="flex flex-wrap gap-1.5">
@@ -525,8 +525,8 @@ function OnboardingContent() {
                                 : [...prev, lang.value]
                             );
                           }}
-                          className={`px-3 py-1.5 rounded-md text-xs font-mono transition-colors duration-150 ${isSelected
-                            ? 'bg-[var(--color-primary)] text-white font-medium'
+                          className={`px-3 py-1.5 rounded-md text-xs font-sans transition-colors duration-150 ${isSelected
+                            ? 'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] font-medium'
                             : 'bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] border border-[var(--color-border)] hover:border-[var(--color-text-secondary)]'
                             }`}
                         >
@@ -544,15 +544,15 @@ function OnboardingContent() {
           {step === 4 && (
             <div className="space-y-6">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--color-primary)]">
+                <div className="inline-flex items-center gap-1.5 font-sans text-xs text-[var(--color-primary)]">
                   <Tag className="w-3.5 h-3.5" />
                   <span>INTEREST TAGS</span>
                 </div>
                 <h2 className="text-xl font-semibold tracking-tight text-[var(--color-text)]">
-                  Choose 1–10 topics
+                  Choose 1-10 topics
                 </h2>
                 <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
-                  Used by the Discover algorithm to match overlapping campus hobbies, clubs, and talk tracks.
+                  Choose interests you would like to talk about.
                 </p>
               </div>
 
@@ -572,8 +572,8 @@ function OnboardingContent() {
                               : prev
                         );
                       }}
-                      className={`px-3 py-1.5 rounded-md text-xs font-mono transition-colors duration-150 ${isSelected
-                        ? 'bg-[var(--color-primary)] text-white font-medium'
+                      className={`px-3 py-1.5 rounded-md text-xs font-sans transition-colors duration-150 ${isSelected
+                        ? 'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] font-medium'
                         : 'bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] border border-[var(--color-border)] hover:border-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
                         }`}
                     >
@@ -583,7 +583,7 @@ function OnboardingContent() {
                 })}
               </div>
 
-              <div className="flex items-center justify-between text-xs font-mono text-[var(--color-muted)] pt-2 border-t border-[var(--color-border)]">
+              <div className="flex items-center justify-between text-xs font-sans text-[var(--color-muted)] pt-2 border-t border-[var(--color-border)]">
                 <span>Min 1, Max 10 selections</span>
                 <span className={selectedInterests.length >= 1 ? 'text-[var(--color-primary)] font-medium' : ''}>
                   [{selectedInterests.length}/10 selected]
@@ -596,7 +596,7 @@ function OnboardingContent() {
           {step === 5 && (
             <div className="space-y-6">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--color-primary)]">
+                <div className="inline-flex items-center gap-1.5 font-sans text-xs text-[var(--color-primary)]">
                   <MapPin className="w-3.5 h-3.5" />
                   <span>REGIONAL PROXIMITY</span>
                 </div>
@@ -604,13 +604,13 @@ function OnboardingContent() {
                   General Location (Optional)
                 </h2>
                 <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
-                  Optional city or state for broad filter matching. In Nearby Mode, location is fuzzed within ~110m bands for complete privacy.
+                  Add a city or state if you want people to find you by area. Nearby is a separate feature you can choose to enable.
                 </p>
               </div>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-[var(--color-muted)] mb-1">
+                  <label className="block text-xs font-sans normal-case tracking-normal text-[var(--color-muted)] mb-1">
                     Country
                   </label>
                   <Input
@@ -620,7 +620,7 @@ function OnboardingContent() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-[var(--color-muted)] mb-1">
+                  <label className="block text-xs font-sans normal-case tracking-normal text-[var(--color-muted)] mb-1">
                     State / Province
                   </label>
                   <Input
@@ -630,7 +630,7 @@ function OnboardingContent() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-[var(--color-muted)] mb-1">
+                  <label className="block text-xs font-sans normal-case tracking-normal text-[var(--color-muted)] mb-1">
                     City / Campus Area
                   </label>
                   <Input
@@ -650,7 +650,7 @@ function OnboardingContent() {
               size="sm"
               onClick={() => setStep(step - 1)}
               disabled={step === (needsDob ? 0 : 1)}
-              className="font-mono text-xs"
+              className="font-sans text-xs"
             >
               <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> Back
             </Button>
@@ -662,7 +662,7 @@ function OnboardingContent() {
                   size="sm"
                   onClick={handleComplete}
                   disabled={saving}
-                  className="font-mono text-xs text-[var(--color-muted)]"
+                  className="font-sans text-xs text-[var(--color-muted)]"
                 >
                   Skip
                 </Button>
@@ -670,7 +670,7 @@ function OnboardingContent() {
                   size="sm"
                   onClick={handleComplete}
                   disabled={saving}
-                  className="font-mono text-xs"
+                  className="font-sans text-xs"
                 >
                   {saving ? (
                     <>
@@ -679,7 +679,7 @@ function OnboardingContent() {
                     </>
                   ) : (
                     <>
-                      Enter broadsheet <Check className="ml-1.5 h-3.5 w-3.5" />
+                      Create profile <Check className="ml-1.5 h-3.5 w-3.5" />
                     </>
                   )}
                 </Button>
@@ -689,7 +689,7 @@ function OnboardingContent() {
                 size="sm"
                 onClick={handleNext}
                 disabled={!canProceed()}
-                className="font-mono text-xs"
+                className="font-sans text-xs"
               >
                 Continue <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
               </Button>
@@ -698,8 +698,8 @@ function OnboardingContent() {
         </div>
 
         {/* Safety footnote */}
-        <p className="text-center font-mono text-[11px] text-[var(--color-muted)]">
-          Encrypted anon transport // 18+ verified members only
+        <p className="text-center font-sans text-xs text-[var(--color-muted)]">
+          For adults 18 and over
         </p>
       </div>
     </div>
@@ -719,3 +719,4 @@ export default function OnboardingPage() {
     </Suspense>
   );
 }
+

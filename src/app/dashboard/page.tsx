@@ -9,9 +9,9 @@ import type { Profile } from '@/lib/supabase/types';
 import Link from 'next/link';
 
 const AVATARS: Record<string, string> = {
-  fox: '🦊', wolf: '🐺', cat: '🐱', panda: '🐼',
-  owl: '🦉', dragon: '🐉', unicorn: '🦄', alien: '👽',
-  robot: '🤖', ghost: '👻', ninja: '🥷', astronaut: '🧑‍🚀',
+  fox: '??', wolf: '??', cat: '??', panda: '??',
+  owl: '??', dragon: '??', unicorn: '??', alien: '??',
+  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
 };
 
 export default function DashboardPage() {
@@ -70,64 +70,64 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] font-mono text-xs text-[var(--color-muted)]">
+      <div className="flex flex-col items-center justify-center min-h-[60vh] font-sans text-xs text-[var(--color-muted)]">
         <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)] mb-2" />
-        <p>Tuning receiver...</p>
+        <p>Loading your account.</p>
       </div>
     );
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-6 space-y-6 antialiased selection:bg-[var(--color-primary)] selection:text-white">
-      {/* Callsign banner */}
+    <div className="max-w-3xl mx-auto px-4 py-6 space-y-6 antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
+      {/* Profile banner */}
       <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-5 shadow-sm">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-2xl shrink-0 select-none">
-            {AVATARS[profile?.avatar_url || ''] || '👤'}
+            {AVATARS[profile?.avatar_url || ''] || '??'}
           </div>
           <div className="min-w-0">
-            <span className="font-mono text-[10px] text-[var(--color-primary)] uppercase tracking-wider block">
-              // ACTIVE BROADSHEET CALLSIGN
+            <span className="font-sans text-xs text-[var(--color-primary)] normal-case tracking-normal block">
+              Your profile
             </span>
-            <h2 className="text-base font-bold text-[var(--color-text)] truncate">
+            <h2 className="text-base font-medium text-[var(--color-text)] truncate">
               {profile?.display_name}
             </h2>
-            <p className="text-xs font-mono text-[var(--color-muted)] mt-0.5">
-              18+ verified peer band // Encrypted transport
+            <p className="text-xs font-sans text-[var(--color-muted)] mt-0.5">
+              This is how other members see you
             </p>
           </div>
         </div>
       </div>
 
       {/* Network Stats */}
-      <div className="grid grid-cols-2 gap-3 font-mono">
+      <div className="grid grid-cols-2 gap-3 font-sans">
         <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-4 text-center">
-          <p className="text-2xl font-bold text-[var(--color-text)]">{stats.connections}</p>
-          <p className="text-[11px] text-[var(--color-muted)] uppercase tracking-wider mt-0.5">
-            Confirmed Links
+          <p className="text-2xl font-medium text-[var(--color-text)]">{stats.connections}</p>
+          <p className="text-xs text-[var(--color-muted)] normal-case tracking-normal mt-0.5">
+            Connections
           </p>
         </div>
         <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-4 text-center">
-          <p className="text-2xl font-bold text-[var(--color-primary)]">{stats.pending}</p>
-          <p className="text-[11px] text-[var(--color-muted)] uppercase tracking-wider mt-0.5">
-            Pending Signals
+          <p className="text-2xl font-medium text-[var(--color-primary)]">{stats.pending}</p>
+          <p className="text-xs text-[var(--color-muted)] normal-case tracking-normal mt-0.5">
+            Incoming requests
           </p>
         </div>
       </div>
 
       {/* Quick Navigation Cards */}
       <div className="space-y-2.5">
-        <h3 className="font-mono text-xs uppercase tracking-wider text-[var(--color-muted)] font-semibold">
-          Channels & Bands
+        <h3 className="font-sans text-xs normal-case tracking-normal text-[var(--color-muted)] font-semibold">
+          Explore
         </h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-sans text-xs">
           <Link
             href="/dashboard/discover"
             className="flex flex-col items-center gap-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-4 hover:border-[var(--color-primary)] transition-colors group text-center"
           >
             <Search className="h-5 w-5 text-[var(--color-muted)] group-hover:text-[var(--color-primary)] transition-colors" />
             <span className="font-semibold text-[var(--color-text)]">Discover</span>
-            <span className="text-[10px] text-[var(--color-muted)]">Peer directory</span>
+            <span className="text-xs text-[var(--color-muted)]">People with shared interests</span>
           </Link>
 
           <Link
@@ -136,7 +136,7 @@ export default function DashboardPage() {
           >
             <Compass className="h-5 w-5 text-[var(--color-muted)] group-hover:text-[var(--color-primary)] transition-colors" />
             <span className="font-semibold text-[var(--color-text)]">Nearby</span>
-            <span className="text-[10px] text-[var(--color-muted)]">Vicinity radar</span>
+            <span className="text-xs text-[var(--color-muted)]">People nearby</span>
           </Link>
 
           <Link
@@ -144,8 +144,8 @@ export default function DashboardPage() {
             className="flex flex-col items-center gap-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-4 hover:border-[var(--color-primary)] transition-colors group text-center"
           >
             <Users className="h-5 w-5 text-[var(--color-muted)] group-hover:text-[var(--color-primary)] transition-colors" />
-            <span className="font-semibold text-[var(--color-text)]">Squads</span>
-            <span className="text-[10px] text-[var(--color-muted)]">Campus circles</span>
+            <span className="font-semibold text-[var(--color-text)]">Groups</span>
+            <span className="text-xs text-[var(--color-muted)]">Campus circles</span>
           </Link>
 
           <Link
@@ -154,14 +154,14 @@ export default function DashboardPage() {
           >
             <MessageCircle className="h-5 w-5 text-[var(--color-muted)] group-hover:text-[var(--color-primary)] transition-colors" />
             <span className="font-semibold text-[var(--color-text)]">Messages</span>
-            <span className="text-[10px] text-[var(--color-muted)]">1:1 channels</span>
+            <span className="text-xs text-[var(--color-muted)]">Your conversations</span>
           </Link>
         </div>
       </div>
 
       {/* Safety Notice Banner */}
       {showSafetyTips && (
-        <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 relative font-mono text-xs text-amber-500">
+        <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 relative font-sans text-xs text-amber-500">
           <button
             type="button"
             onClick={() => setShowSafetyTips(false)}
@@ -173,13 +173,13 @@ export default function DashboardPage() {
           <div className="flex items-start gap-3">
             <Shield className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
             <div className="space-y-1">
-              <h4 className="font-semibold uppercase tracking-wider text-xs">
-                Campus Safety Protocol
+              <h4 className="font-semibold normal-case tracking-normal text-xs">
+                Keep personal details private
               </h4>
-              <ul className="space-y-1 text-[11px] text-[var(--color-text-secondary)] font-sans">
-                <li>• Never share personal contact info, phone, address, or student IDs.</li>
-                <li>• Never transfer money, deposits, or financial details.</li>
-                <li>• Report any unsolicited harassment or suspicious behavior immediately.</li>
+              <ul className="space-y-1 text-xs text-[var(--color-text-secondary)] font-sans">
+                <li> Never share personal contact info, phone, address, or student IDs.</li>
+                <li> Never transfer money, deposits, or financial details.</li>
+                <li> Report any unsolicited harassment or suspicious behavior immediately.</li>
               </ul>
             </div>
           </div>
@@ -188,3 +188,4 @@ export default function DashboardPage() {
     </div>
   );
 }
+

@@ -40,7 +40,7 @@ export default function JoinGroupPage() {
   if (error) return (
     <div className="flex flex-col items-center justify-center min-h-screen gap-4 text-center p-4">
       <Users className="h-12 w-12 text-[var(--color-muted)]" />
-      <h1 className="text-xl font-bold text-[var(--color-text)]">Cannot Join Group</h1>
+      <h1 className="text-xl font-medium text-[var(--color-text)]">Cannot Join Group</h1>
       <p className="text-sm text-[var(--color-muted)]">{error}</p>
       <Button onClick={() => router.push('/dashboard/groups')}>Browse Groups</Button>
     </div>
@@ -48,3 +48,4 @@ export default function JoinGroupPage() {
 
   return null;
 }
+

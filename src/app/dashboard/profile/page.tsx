@@ -10,9 +10,9 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
 const AVATARS: Record<string, string> = {
-  fox: '🦊', wolf: '🐺', cat: '🐱', panda: '🐼',
-  owl: '🦉', dragon: '🐉', unicorn: '🦄', alien: '👽',
-  robot: '🤖', ghost: '👻', ninja: '🥷', astronaut: '🧑‍🚀',
+  fox: '??', wolf: '??', cat: '??', panda: '??',
+  owl: '??', dragon: '??', unicorn: '??', alien: '??',
+  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
 };
 
 export default function ProfilePage() {
@@ -35,9 +35,9 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 font-mono text-xs text-[var(--color-muted)]">
+      <div className="flex flex-col items-center justify-center py-20 font-sans text-xs text-[var(--color-muted)]">
         <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)] mb-2" />
-        <p>Retrieving callsign data...</p>
+        <p>Retrieving profile...</p>
       </div>
     );
   }
@@ -52,20 +52,20 @@ export default function ProfilePage() {
   const ageRange = profile.dob ? getAgeRange(new Date(profile.dob)) : null;
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-6 antialiased selection:bg-[var(--color-primary)] selection:text-white">
+    <div className="max-w-2xl mx-auto px-4 py-6 space-y-6 antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
       {/* Header bar */}
       <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-4">
         <div>
-          <span className="font-mono text-xs text-[var(--color-primary)] uppercase tracking-wider">
-            // IDENTITY CARD
+          <span className="font-sans text-xs text-[var(--color-primary)] normal-case tracking-normal">
+            � IDENTITY CARD
           </span>
-          <h1 className="text-xl font-bold tracking-tight text-[var(--color-text)]">
-            Active Callsign
+          <h1 className="text-xl font-medium tracking-tight text-[var(--color-text)]">
+            Active Profile
           </h1>
         </div>
 
         <Link href="/settings">
-          <Button size="sm" variant="outline" className="font-mono text-xs h-8">
+          <Button size="sm" variant="outline" className="font-sans text-xs h-8">
             <Settings className="h-3.5 w-3.5 mr-1.5" /> Configure
           </Button>
         </Link>
@@ -75,25 +75,25 @@ export default function ProfilePage() {
       <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-6 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
           <div className="w-16 h-16 rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-4xl shrink-0 select-none shadow-sm">
-            {AVATARS[profile.avatar_url || ''] || '👤'}
+            {AVATARS[profile.avatar_url || ''] || '??'}
           </div>
 
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
-              <h2 className="text-lg font-bold text-[var(--color-text)]">
+              <h2 className="text-lg font-medium text-[var(--color-text)]">
                 {profile.display_name}
               </h2>
               {ageRange && (
-                <span className="font-mono text-[10px] text-[var(--color-muted)] border border-[var(--color-border)] px-1.5 py-0.5 rounded bg-[var(--color-surface-raised)]">
+                <span className="font-sans text-xs text-[var(--color-muted)] border border-[var(--color-border)] px-1.5 py-0.5 rounded bg-[var(--color-surface-raised)]">
                   {ageRange}
                 </span>
               )}
             </div>
 
-            <div className="flex items-center justify-center sm:justify-start gap-2 font-mono text-xs text-[var(--color-muted)]">
+            <div className="flex items-center justify-center sm:justify-start gap-2 font-sans text-xs text-[var(--color-muted)]">
               {genderLabel && <span>{genderLabel}</span>}
-              <span>//</span>
-              <span className="text-emerald-500 font-medium">active identity</span>
+              <span>�</span>
+              <span className="text-emerald-500 font-medium">Your public profile</span>
             </div>
           </div>
         </div>
@@ -107,16 +107,16 @@ export default function ProfilePage() {
 
       {/* Interests */}
       {profile.interests && profile.interests.length > 0 && (
-        <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-5 shadow-sm space-y-3 font-mono">
-          <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-[var(--color-muted)] font-semibold">
+        <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-5 shadow-sm space-y-3 font-sans">
+          <div className="flex items-center gap-2 text-xs normal-case tracking-normal text-[var(--color-muted)] font-semibold">
             <Hash className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-            <span>Topic Frequencies ({profile.interests.length})</span>
+            <span>Interests ({profile.interests.length})</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {profile.interests.map((i) => (
               <span
                 key={i}
-                className="text-[11px] bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-secondary)] px-2.5 py-0.5 rounded"
+                className="text-xs bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-secondary)] px-2.5 py-0.5 rounded"
               >
                 #{i}
               </span>
@@ -127,16 +127,16 @@ export default function ProfilePage() {
 
       {/* Languages */}
       {langLabels.length > 0 && (
-        <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-5 shadow-sm space-y-3 font-mono">
-          <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-[var(--color-muted)] font-semibold">
+        <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-5 shadow-sm space-y-3 font-sans">
+          <div className="flex items-center gap-2 text-xs normal-case tracking-normal text-[var(--color-muted)] font-semibold">
             <Globe className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-            <span>Transmission Languages</span>
+            <span>Languages</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {langLabels.map((l) => (
               <span
                 key={l}
-                className="text-[11px] bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-secondary)] px-2.5 py-0.5 rounded"
+                className="text-xs bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-secondary)] px-2.5 py-0.5 rounded"
               >
                 {l}
               </span>
@@ -147,10 +147,10 @@ export default function ProfilePage() {
 
       {/* Location */}
       {profile.area && (
-        <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-5 shadow-sm space-y-2 font-mono">
-          <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-[var(--color-muted)] font-semibold">
+        <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-5 shadow-sm space-y-2 font-sans">
+          <div className="flex items-center gap-2 text-xs normal-case tracking-normal text-[var(--color-muted)] font-semibold">
             <MapPin className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-            <span>Regional Zone</span>
+            <span>Location</span>
           </div>
           <p className="text-xs text-[var(--color-text-secondary)]">
             {[profile.area.city, profile.area.state, profile.area.country]
@@ -162,3 +162,4 @@ export default function ProfilePage() {
     </div>
   );
 }
+

@@ -3,7 +3,7 @@ import { ArrowLeft, AlertTriangle, ShieldCheck, HeartHandshake, EyeOff, Ban } fr
 import { Footer } from '@/components/layout/footer';
 
 export const metadata = {
-  title: 'Community Guidelines — Anon Connect',
+  title: 'Community Guidelines - Anon Connect',
   description: 'Anon Connect Community Guidelines, code of conduct, and safety standards.',
 };
 
@@ -22,8 +22,8 @@ export default function CommunityGuidelinesPage() {
         <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 flex items-start gap-3 text-xs leading-relaxed">
           <AlertTriangle className="h-5 w-5 shrink-0 text-amber-400 mt-0.5" />
           <div>
-            <p className="font-bold uppercase tracking-wider text-amber-400">
-              Draft Template — Needs Legal Review
+            <p className="font-medium normal-case tracking-normal text-amber-400">
+              Draft Template - Needs Legal Review
             </p>
             <p className="mt-0.5 text-amber-300/80">
               These guidelines represent our platform values and moderation policies. Ensure formal review alongside legal terms.
@@ -55,7 +55,7 @@ export default function CommunityGuidelinesPage() {
           <section className="space-y-3">
             <h2 className="text-base font-semibold text-[var(--color-text)] flex items-center gap-2">
               <EyeOff className="h-5 w-5 text-emerald-400" />
-              2. Protect Anonymity — No Doxxing
+              2. Protect Anonymity - No Doxxing
             </h2>
             <p>
               Do not solicit or post personal identifiable information (PII). Sharing another person&apos;s real name, private contact details, location, employer, or school without their explicit permission is strictly prohibited and results in an immediate permanent ban.
@@ -97,3 +97,4 @@ export default function CommunityGuidelinesPage() {
     </div>
   );
 }
+

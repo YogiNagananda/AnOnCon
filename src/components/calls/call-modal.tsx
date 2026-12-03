@@ -21,9 +21,9 @@ import {
 import { toast } from 'sonner';
 
 const AVATARS: Record<string, string> = {
-  fox: '🦊', wolf: '🐺', cat: '🐱', panda: '🐼',
-  owl: '🦉', dragon: '🐉', unicorn: '🦄', alien: '👽',
-  robot: '🤖', ghost: '👻', ninja: '🥷', astronaut: '🧑‍🚀',
+  fox: '??', wolf: '??', cat: '??', panda: '??',
+  owl: '??', dragon: '??', unicorn: '??', alien: '??',
+  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
 };
 
 interface CallModalProps {
@@ -71,7 +71,7 @@ export function CallModal({
           body: JSON.stringify({ action: 'missed' }),
         });
       } catch {}
-      toast.info('Signal timed out — no answer');
+      toast.info('No answer');
       onEnd();
     }, 30000);
 
@@ -203,19 +203,19 @@ export function CallModal({
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   }
 
-  const avatarEmoji = AVATARS[call.otherUserAvatar || ''] || '👤';
+  const avatarEmoji = AVATARS[call.otherUserAvatar || ''] || '??';
 
   // 1. Ringing Incoming Screen
   if (call.status === 'ringing_incoming') {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 antialiased selection:bg-[var(--color-primary)] selection:text-white">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
         <div className="w-full max-w-sm rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] p-8 shadow-2xl text-center space-y-6">
-          <div className="space-y-1.5 font-mono">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] uppercase tracking-wider bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 font-medium">
+          <div className="space-y-1.5 font-sans">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs normal-case tracking-normal bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 font-medium">
               <Radio className="w-3 h-3 text-emerald-500" />
-              Incoming {call.type === 'video' ? 'Video' : 'Voice'} Signal
+              Incoming {call.type === 'video' ? 'video' : 'voice'} call
             </span>
-            <h2 className="text-lg font-bold text-[var(--color-text)] font-sans">
+            <h2 className="text-lg font-medium text-[var(--color-text)] font-sans">
               {call.otherUserName}
             </h2>
           </div>
@@ -224,11 +224,11 @@ export function CallModal({
             {avatarEmoji}
           </div>
 
-          <p className="text-xs font-mono text-[var(--color-muted)] leading-relaxed">
-            Encrypted audio frequency ready. Video feed stays masked until both peers explicitly opt in.
+          <p className="text-xs font-sans text-[var(--color-muted)] leading-relaxed">
+            Start with voice. Video stays off until you both choose to enable it.
           </p>
 
-          <div className="flex items-center justify-center gap-6 pt-2 font-mono">
+          <div className="flex items-center justify-center gap-6 pt-2 font-sans">
             <button
               type="button"
               onClick={onDecline}
@@ -237,7 +237,7 @@ export function CallModal({
               <div className="w-12 h-12 rounded-lg bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow-md transition-colors active:scale-95">
                 <PhoneOff className="h-5 w-5" />
               </div>
-              <span className="text-[11px] text-[var(--color-muted)] group-hover:text-red-500">
+              <span className="text-xs text-[var(--color-muted)] group-hover:text-red-500">
                 Decline
               </span>
             </button>
@@ -256,7 +256,7 @@ export function CallModal({
               <div className="w-12 h-12 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-md transition-colors active:scale-95">
                 <Phone className="h-5 w-5" />
               </div>
-              <span className="text-[11px] text-[var(--color-muted)] group-hover:text-emerald-500">
+              <span className="text-xs text-[var(--color-muted)] group-hover:text-emerald-500">
                 Connect
               </span>
             </button>
@@ -280,14 +280,14 @@ export function CallModal({
   // 2. Ringing Outgoing Screen
   if (call.status === 'ringing_outgoing') {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 antialiased selection:bg-[var(--color-primary)] selection:text-white">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
         <div className="w-full max-w-sm rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] p-8 shadow-2xl text-center space-y-6">
-          <div className="space-y-1.5 font-mono">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] uppercase tracking-wider bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-primary)] font-medium">
+          <div className="space-y-1.5 font-sans">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs normal-case tracking-normal bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-primary)] font-medium">
               <Radio className="w-3 h-3 text-[var(--color-primary)]" />
-              Transmitting Signal...
+              Calling.
             </span>
-            <h2 className="text-lg font-bold text-[var(--color-text)] font-sans">
+            <h2 className="text-lg font-medium text-[var(--color-text)] font-sans">
               {call.otherUserName}
             </h2>
           </div>
@@ -296,11 +296,11 @@ export function CallModal({
             {avatarEmoji}
           </div>
 
-          <p className="text-xs font-mono text-[var(--color-muted)]">
-            Awaiting peer answer // 30s auto-cancel
+          <p className="text-xs font-sans text-[var(--color-muted)]">
+            Awaiting peer answer � 30s auto-cancel
           </p>
 
-          <div className="flex justify-center pt-2 font-mono">
+          <div className="flex justify-center pt-2 font-sans">
             <button
               type="button"
               onClick={onEnd}
@@ -309,8 +309,8 @@ export function CallModal({
               <div className="w-12 h-12 rounded-lg bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow-md transition-colors active:scale-95">
                 <PhoneOff className="h-5 w-5" />
               </div>
-              <span className="text-[11px] text-[var(--color-muted)] group-hover:text-red-500">
-                Cancel Signal
+              <span className="text-xs text-[var(--color-muted)] group-hover:text-red-500">
+                Cancel call
               </span>
             </button>
           </div>
@@ -321,18 +321,18 @@ export function CallModal({
 
   // 3. Active Call Screen
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-xs p-2 sm:p-4 antialiased selection:bg-[var(--color-primary)] selection:text-white">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-xs p-2 sm:p-4 antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
       <div ref={audioContainerRef} className="hidden" />
 
       <div className="w-full max-w-xl h-[85vh] sm:h-[80vh] flex flex-col rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-2xl overflow-hidden relative">
         {/* Safety Warning Banner */}
-        <div className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2.5 text-center text-xs font-mono text-amber-500 flex items-center justify-center gap-2">
+        <div className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2.5 text-center text-xs font-sans text-amber-500 flex items-center justify-center gap-2">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           <span>Keep it anonymous. Never share personal identity, contacts, or money.</span>
         </div>
 
         {livekitError && (
-          <div className="bg-[var(--color-surface-raised)] border-b border-[var(--color-border)] px-4 py-2 text-center text-xs font-mono text-[var(--color-muted)]">
+          <div className="bg-[var(--color-surface-raised)] border-b border-[var(--color-border)] px-4 py-2 text-center text-xs font-sans text-[var(--color-muted)]">
             {livekitError}
           </div>
         )}
@@ -347,14 +347,14 @@ export function CallModal({
               <p className="text-xs font-semibold text-[var(--color-text)]">
                 {call.otherUserName}
               </p>
-              <p className="text-[10px] font-mono text-emerald-500 flex items-center gap-1.5">
+              <p className="text-xs font-sans text-emerald-500 flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span>active link // anonymous</span>
+                <span>active link � anonymous</span>
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs font-mono text-[var(--color-muted)] bg-[var(--color-surface)] px-2.5 py-1 rounded border border-[var(--color-border)]">
+          <div className="flex items-center gap-1.5 text-xs font-sans text-[var(--color-muted)] bg-[var(--color-surface)] px-2.5 py-1 rounded border border-[var(--color-border)]">
             <Clock className="h-3 w-3 text-[var(--color-muted)]" />
             <span>{formatDuration(duration)}</span>
           </div>
@@ -380,7 +380,7 @@ export function CallModal({
                   muted
                   className="w-full h-full object-cover -scale-x-100"
                 />
-                <span className="absolute bottom-1 left-2 text-[9px] font-mono bg-black/70 px-1 rounded text-white">
+                <span className="absolute bottom-1 left-2 text-xs font-sans bg-black/70 px-1 rounded text-white">
                   You
                 </span>
               </div>
@@ -391,9 +391,9 @@ export function CallModal({
                 {avatarEmoji}
               </div>
 
-              <div className="space-y-1 max-w-xs font-mono">
+              <div className="space-y-1 max-w-xs font-sans">
                 <p className="text-sm font-semibold text-[var(--color-text)] font-sans">
-                  Voice Channel Transmitting
+                  Voice call
                 </p>
                 <p className="text-xs text-[var(--color-muted)] leading-relaxed">
                   {myVideoOptIn && !partnerVideoOptIn
@@ -405,9 +405,9 @@ export function CallModal({
               </div>
 
               {myVideoOptIn && !partnerVideoOptIn && (
-                <div className="flex items-center gap-2 px-3 py-1 rounded-md bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-primary)] font-mono text-xs">
+                <div className="flex items-center gap-2 px-3 py-1 rounded-md bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-primary)] font-sans text-xs">
                   <Loader2 className="h-3 w-3 animate-spin" />
-                  <span>Awaiting peer video handshake...</span>
+                  <span>Waiting for the other person to enable video.</span>
                 </div>
               )}
             </div>
@@ -420,7 +420,7 @@ export function CallModal({
           <button
             type="button"
             onClick={() => setShowReportModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-mono text-xs text-amber-500 hover:bg-amber-500/10 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-sans text-xs text-amber-500 hover:bg-amber-500/10 transition-colors"
             title="Report this user"
             aria-label="Report"
           >
@@ -451,7 +451,7 @@ export function CallModal({
               onClick={() => onToggleVideo(!myVideoOptIn)}
               className={`w-11 h-11 rounded-lg flex items-center justify-center transition-colors ${
                 myVideoOptIn
-                  ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                  ? 'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] shadow-sm'
                   : 'bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-bg)]'
               }`}
               title={
@@ -491,3 +491,4 @@ export function CallModal({
     </div>
   );
 }
+

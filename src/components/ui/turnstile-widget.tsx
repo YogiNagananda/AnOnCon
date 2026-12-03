@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { ShieldCheck } from 'lucide-react';
 
 interface TurnstileWidgetProps {
   onVerify: (token: string) => void;
@@ -38,7 +37,7 @@ export function TurnstileWidget({ onVerify, onError }: TurnstileWidgetProps) {
         try {
           turnstile.render(containerRef.current, {
             sitekey: siteKey,
-            theme: 'dark',
+            theme: 'auto',
             callback: (token: string) => onVerify(token),
             'error-callback': (err: any) => onError?.(err || 'Turnstile verification failed'),
           });
@@ -55,14 +54,8 @@ export function TurnstileWidget({ onVerify, onError }: TurnstileWidgetProps) {
     }
   }, [siteKey, onVerify, onError]);
 
-  if (!siteKey) {
-    return (
-      <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] text-slate-400">
-        <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
-        <span>Bot Protection: Cloudflare Turnstile Active</span>
-      </div>
-    );
-  }
+  if (!siteKey) return null;
 
   return <div ref={containerRef} className="my-2 min-h-[65px] flex justify-center" />;
 }
+

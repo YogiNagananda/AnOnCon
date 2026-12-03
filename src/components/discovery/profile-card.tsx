@@ -9,9 +9,9 @@ import { UserPlus, Shield, Flag, Clock, MessageSquare, MapPin } from 'lucide-rea
 import Link from 'next/link';
 
 const AVATARS: Record<string, string> = {
-  fox: '🦊', wolf: '🐺', cat: '🐱', panda: '🐼',
-  owl: '🦉', dragon: '🐉', unicorn: '🦄', alien: '👽',
-  robot: '🤖', ghost: '👻', ninja: '🥷', astronaut: '🧑‍🚀',
+  fox: '??', wolf: '??', cat: '??', panda: '??',
+  owl: '??', dragon: '??', unicorn: '??', alien: '??',
+  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
 };
 
 export interface AnonymousProfile {
@@ -43,7 +43,7 @@ export function ProfileCard({ profile, onRefresh }: ProfileCardProps) {
   const [showBlockModal, setShowBlockModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
 
-  const avatarEmoji = AVATARS[profile.avatar_url || ''] || '👤';
+  const avatarEmoji = AVATARS[profile.avatar_url || ''] || '??';
 
   return (
     <>
@@ -59,28 +59,28 @@ export function ProfileCard({ profile, onRefresh }: ProfileCardProps) {
                 {profile.is_online && (
                   <span
                     className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-[var(--color-surface)]"
-                    title="Active on campus network"
+                    title="Active now"
                   />
                 )}
               </div>
 
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-semibold text-sm text-[var(--color-text)] truncate">
+                  <h3 className="font-medium text-base text-[var(--color-text)] truncate">
                     {profile.display_name}
                   </h3>
                   {profile.age_range && (
-                    <span className="font-mono text-[10px] text-[var(--color-muted)] border border-[var(--color-border)] px-1.5 py-0.5 rounded bg-[var(--color-surface-raised)]">
+                    <span className="font-sans text-xs text-[var(--color-muted)] border border-[var(--color-border)] px-1.5 py-0.5 rounded bg-[var(--color-surface-raised)]">
                       {profile.age_range}
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 mt-0.5 text-xs text-[var(--color-muted)] font-mono">
+                <div className="flex items-center gap-2 mt-0.5 text-xs text-[var(--color-muted)] font-sans">
                   {profile.gender && <span className="capitalize">{profile.gender}</span>}
                   {profile.area?.country && (
                     <>
-                      <span>//</span>
+                      <span>�</span>
                       <span className="flex items-center gap-1 truncate">
                         <MapPin className="h-3 w-3 shrink-0" />
                         {profile.area.city ? `${profile.area.city}, ` : ''}{profile.area.country}
@@ -96,7 +96,7 @@ export function ProfileCard({ profile, onRefresh }: ProfileCardProps) {
               <button
                 type="button"
                 onClick={() => setShowReportModal(true)}
-                title="Report transmission"
+                title="Report profile"
                 className="p-1.5 rounded text-[var(--color-muted)] hover:text-amber-500 hover:bg-[var(--color-surface-raised)] transition-colors"
                 aria-label="Report"
               >
@@ -105,7 +105,7 @@ export function ProfileCard({ profile, onRefresh }: ProfileCardProps) {
               <button
                 type="button"
                 onClick={() => setShowBlockModal(true)}
-                title="Block peer"
+                title="Block person"
                 className="p-1.5 rounded text-[var(--color-muted)] hover:text-red-500 hover:bg-[var(--color-surface-raised)] transition-colors"
                 aria-label="Block"
               >
@@ -116,12 +116,12 @@ export function ProfileCard({ profile, onRefresh }: ProfileCardProps) {
 
           {/* Bio statement */}
           {profile.mood_status && (
-            <p className="mt-2.5 text-[11px] font-mono text-[var(--color-primary)] bg-[var(--color-primary)]/5 border border-[var(--color-primary)]/20 px-2.5 py-1 rounded-md truncate">
+            <p className="mt-2.5 text-xs font-sans text-[var(--color-primary)] bg-[var(--color-primary)]/5 border border-[var(--color-primary)]/20 px-2.5 py-1 rounded-md truncate">
               Status: {profile.mood_status}
             </p>
           )}
           {profile.bio && (
-            <p className="mt-3 text-xs text-[var(--color-text-secondary)] leading-relaxed line-clamp-3 bg-[var(--color-surface-raised)] p-3 rounded-lg border border-[var(--color-border)] font-sans">
+            <p className="mt-3 text-sm text-[var(--color-text-secondary)] leading-relaxed line-clamp-3">
               {profile.bio}
             </p>
           )}
@@ -132,13 +132,13 @@ export function ProfileCard({ profile, onRefresh }: ProfileCardProps) {
               {profile.interests.slice(0, 5).map((interest) => (
                 <span
                   key={interest}
-                  className="text-[11px] font-mono bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] border border-[var(--color-border)] px-2 py-0.5 rounded"
+                  className="text-xs font-sans bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] border border-[var(--color-border)] px-2 py-0.5 rounded"
                 >
                   #{interest}
                 </span>
               ))}
               {profile.interests.length > 5 && (
-                <span className="text-[10px] font-mono text-[var(--color-muted)] px-1 py-0.5">
+                <span className="text-xs font-sans text-[var(--color-muted)] px-1 py-0.5">
                   +{profile.interests.length - 5}
                 </span>
               )}
@@ -153,28 +153,28 @@ export function ProfileCard({ profile, onRefresh }: ProfileCardProps) {
               <Button
                 size="sm"
                 variant="outline"
-                className="w-full font-mono text-xs border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/10"
+                className="w-full font-sans text-xs border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/10"
               >
-                <MessageSquare className="mr-1.5 h-3.5 w-3.5" /> Open Chat Channel
+                <MessageSquare className="mr-1.5 h-3.5 w-3.5" /> Open chat
               </Button>
             </Link>
           ) : profile.connectionStatus?.status === 'pending' ? (
             <Button
               size="sm"
               variant="outline"
-              className="w-full font-mono text-xs text-amber-500 border-amber-500/30 cursor-not-allowed"
+              className="w-full font-sans text-xs text-amber-500 border-amber-500/30 cursor-not-allowed"
               disabled
             >
               <Clock className="mr-1.5 h-3.5 w-3.5" />
-              {profile.connectionStatus.isSender ? 'Signal Pending' : 'Incoming Signal'}
+              {profile.connectionStatus.isSender ? 'Request sent' : 'Request received'}
             </Button>
           ) : (
             <Button
               size="sm"
-              className="w-full font-mono text-xs"
+              className="w-full font-sans text-xs"
               onClick={() => setShowRequestModal(true)}
             >
-              <UserPlus className="mr-1.5 h-3.5 w-3.5" /> Connect [ + ]
+              <UserPlus className="mr-1.5 h-3.5 w-3.5" /> Send request
             </Button>
           )}
         </div>
@@ -209,3 +209,4 @@ export function ProfileCard({ profile, onRefresh }: ProfileCardProps) {
     </>
   );
 }
+

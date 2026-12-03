@@ -16,25 +16,25 @@ import {
 import { Footer } from '@/components/layout/footer';
 
 export const metadata = {
-  title: 'Safety Center — Anon Connect',
+  title: 'Safety Center - Anon Connect',
   description: 'How Anon Connect protects your privacy, identity, and trust across anonymous campus channels.',
 };
 
 export default function SafetyCenterPage() {
   return (
-    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] flex flex-col justify-between antialiased selection:bg-[var(--color-primary)] selection:text-white">
+    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] flex flex-col justify-between antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
       <div>
         {/* Hero */}
         <div className="border-b border-[var(--color-border)] bg-[var(--color-surface)] py-12 px-4">
           <div className="max-w-4xl mx-auto space-y-4">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors"
+              className="inline-flex items-center gap-1.5 font-sans text-xs text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
             </Link>
 
-            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded font-mono text-[10px] uppercase tracking-wider bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-primary)] font-medium">
+            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded font-sans text-xs normal-case tracking-normal bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-primary)] font-medium">
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>Campus Safety & Moderation Protocol</span>
             </div>
@@ -44,7 +44,7 @@ export default function SafetyCenterPage() {
             </h1>
 
             <p className="text-xs sm:text-sm text-[var(--color-text-secondary)] max-w-2xl leading-relaxed">
-              Anon Connect is engineered for candid, adult peer connections. We enforce cryptographic pseudonymity, zero exact location tracking, and strict 18+ boundaries.
+              Anon Connect is for adults who want to meet people using a handle. Requests, blocking, reporting, and optional location sharing help you control your conversations.
             </p>
           </div>
         </div>
@@ -53,12 +53,12 @@ export default function SafetyCenterPage() {
         <div className="max-w-4xl mx-auto px-4 py-10 space-y-12">
           {/* Core Principles */}
           <section className="space-y-4">
-            <div className="flex items-center gap-2 font-mono text-xs text-[var(--color-primary)] uppercase tracking-wider">
+            <div className="flex items-center gap-2 font-sans text-xs text-[var(--color-primary)] normal-case tracking-normal">
               <Lock className="h-4 w-4" />
               <span>Foundational Protections</span>
             </div>
-            <h2 className="text-lg font-bold text-[var(--color-text)]">
-              Core Technical Guarantees
+            <h2 className="text-lg font-medium text-[var(--color-text)]">
+              How the controls work
             </h2>
 
             <div className="grid sm:grid-cols-2 gap-4">
@@ -70,7 +70,7 @@ export default function SafetyCenterPage() {
                   Cryptographic Pseudonymity
                 </h3>
                 <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
-                  Real names, student IDs, phone numbers, and IP addresses are completely isolated from peer broadcasts. You operate under a chosen callsign.
+                  Use a handle instead of your real name. Avoid putting your phone number, student ID, or address in your profile or messages.
                 </p>
               </div>
 
@@ -79,7 +79,7 @@ export default function SafetyCenterPage() {
                   <AlertTriangle className="h-4 w-4" />
                 </div>
                 <h3 className="font-semibold text-sm text-[var(--color-text)]">
-                  Strict 18+ Verification Gate
+                  Adults only
                 </h3>
                 <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
                   Minors are legally barred from the platform. Any account reported with the trigger &ldquo;appears under 18&rdquo; is automatically frozen immediately.
@@ -94,7 +94,7 @@ export default function SafetyCenterPage() {
                   24-Hour Contact Shield
                 </h3>
                 <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
-                  To prevent phishing and grooming, external URLs, phone numbers, and email patterns are intercepted and blocked during the initial 24 hours of any handshake.
+                  To prevent phishing and grooming, external URLs, phone numbers, and email patterns are intercepted and blocked during the first 24 hours of a connection.
                 </p>
               </div>
 
@@ -114,11 +114,11 @@ export default function SafetyCenterPage() {
 
           {/* User Controls */}
           <section className="space-y-4">
-            <div className="flex items-center gap-2 font-mono text-xs text-[var(--color-primary)] uppercase tracking-wider">
+            <div className="flex items-center gap-2 font-sans text-xs text-[var(--color-primary)] normal-case tracking-normal">
               <HelpCircle className="h-4 w-4" />
               <span>Active Safeguards</span>
             </div>
-            <h2 className="text-lg font-bold text-[var(--color-text)]">
+            <h2 className="text-lg font-medium text-[var(--color-text)]">
               How to Enforce Your Boundaries
             </h2>
 
@@ -134,8 +134,8 @@ export default function SafetyCenterPage() {
                   <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
                     Tap the shield icon or menu dots on any user card or chat header and select &ldquo;Block Peer&rdquo;.
                   </p>
-                  <p className="text-[11px] font-mono text-[var(--color-muted)] pt-1">
-                    Blocked peers cannot transmit signals to you, view your profile, see your vicinity presence, or initiate calls. They receive no notification of the block.
+                  <p className="text-xs font-sans text-[var(--color-muted)] pt-1">
+                    Blocked people cannot send you messages, view your profile, see your vicinity presence, or initiate calls. They receive no notification of the block.
                   </p>
                 </div>
               </div>
@@ -149,9 +149,9 @@ export default function SafetyCenterPage() {
                     Filing a Moderation Report
                   </h3>
                   <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
-                    Select the flag icon from any conversation, profile, or squad message. Choose a reason category (Harassment, Minor Suspicion, Sexual Misconduct, Scam).
+                    Select the flag icon from any conversation, profile, or group message. Choose a reason category (Harassment, Minor Suspicion, Sexual Misconduct, Scam).
                   </p>
-                  <p className="text-[11px] font-mono text-[var(--color-muted)] pt-1">
+                  <p className="text-xs font-sans text-[var(--color-muted)] pt-1">
                     Every report logs cryptographic context into the moderation queue for human administrative review.
                   </p>
                 </div>
@@ -161,23 +161,23 @@ export default function SafetyCenterPage() {
 
           {/* Crisis Resources */}
           <section className="space-y-4">
-            <div className="flex items-center gap-2 font-mono text-xs text-rose-500 uppercase tracking-wider">
+            <div className="flex items-center gap-2 font-sans text-xs text-rose-500 normal-case tracking-normal">
               <HeartHandshake className="h-4 w-4" />
               <span>External Support</span>
             </div>
-            <h2 className="text-lg font-bold text-[var(--color-text)]">
+            <h2 className="text-lg font-medium text-[var(--color-text)]">
               Crisis & Helpline Resources
             </h2>
             <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
               If you or another student is facing distress, harassment, or crisis, free and confidential support is accessible around the clock:
             </p>
 
-            <div className="grid sm:grid-cols-2 gap-3 font-mono text-xs">
+            <div className="grid sm:grid-cols-2 gap-3 font-sans text-xs">
               <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] space-y-1">
                 <p className="font-semibold text-[var(--color-text)] font-sans">
                   Crisis Text Line
                 </p>
-                <p className="text-[11px] text-[var(--color-muted)]">
+                <p className="text-xs text-[var(--color-muted)]">
                   Text HOME to 741741 (US / UK / CA)
                 </p>
               </div>
@@ -186,7 +186,7 @@ export default function SafetyCenterPage() {
                 <p className="font-semibold text-[var(--color-text)] font-sans">
                   988 Suicide & Crisis Lifeline
                 </p>
-                <p className="text-[11px] text-[var(--color-muted)]">
+                <p className="text-xs text-[var(--color-muted)]">
                   Call or text 988 (Free, 24/7)
                 </p>
               </div>
@@ -195,7 +195,7 @@ export default function SafetyCenterPage() {
                 <p className="font-semibold text-[var(--color-text)] font-sans">
                   National Sexual Assault Hotline (RAINN)
                 </p>
-                <p className="text-[11px] text-[var(--color-muted)]">
+                <p className="text-xs text-[var(--color-muted)]">
                   1-800-656-4673 (rainn.org)
                 </p>
               </div>
@@ -204,8 +204,8 @@ export default function SafetyCenterPage() {
                 <p className="font-semibold text-[var(--color-text)] font-sans">
                   iCall Psychological Helpline (India)
                 </p>
-                <p className="text-[11px] text-[var(--color-muted)]">
-                  +91 9152987821 (Mon–Sat, 10am–8pm)
+                <p className="text-xs text-[var(--color-muted)]">
+                  +91 9152987821 (Mon-Sat, 10am-8pm)
                 </p>
               </div>
             </div>
@@ -217,3 +217,4 @@ export default function SafetyCenterPage() {
     </div>
   );
 }
+

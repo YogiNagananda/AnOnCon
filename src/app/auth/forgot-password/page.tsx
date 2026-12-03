@@ -41,14 +41,14 @@ export default function ForgotPasswordPage() {
           <Mail className="h-6 w-6" />
         </div>
         <div className="space-y-1">
-          <h2 className="text-base font-bold text-[var(--color-text)]">Check your inbox</h2>
-          <p className="text-xs text-[var(--color-text-secondary)] font-mono">
-            Password reset link transmitted to <strong className="text-[var(--color-text)]">{email}</strong>
+          <h2 className="text-base font-medium text-[var(--color-text)]">Check your inbox</h2>
+          <p className="text-xs text-[var(--color-text-secondary)] font-sans">
+            Password reset link sent to <strong className="text-[var(--color-text)]">{email}</strong>
           </p>
         </div>
         <Link
           href="/auth/login"
-          className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--color-primary)] hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-sans text-[var(--color-primary)] hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Return to sign in
         </Link>
@@ -59,18 +59,18 @@ export default function ForgotPasswordPage() {
   return (
     <div className="space-y-5 antialiased">
       <div className="space-y-1">
-        <span className="font-mono text-xs text-[var(--color-primary)] uppercase tracking-wider block">
+        <span className="font-sans text-xs text-[var(--color-primary)] normal-case tracking-normal block">
           ACCOUNT RECOVERY
         </span>
-        <h2 className="text-lg font-bold text-[var(--color-text)]">Reset password</h2>
+        <h2 className="text-lg font-medium text-[var(--color-text)]">Reset password</h2>
         <p className="text-xs text-[var(--color-text-secondary)]">
           Enter your registered email to receive an authentication recovery link.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3 font-mono">
+      <form onSubmit={handleSubmit} className="space-y-3 font-sans">
         <div className="space-y-1">
-          <label htmlFor="email" className="text-xs uppercase text-[var(--color-muted)]">
+          <label htmlFor="email" className="text-xs normal-case text-[var(--color-muted)]">
             Email
           </label>
           <div className="relative">
@@ -91,16 +91,16 @@ export default function ForgotPasswordPage() {
         <Button type="submit" size="sm" className="w-full text-xs h-9" disabled={loading || !email}>
           {loading ? (
             <>
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> Transmitting...
+              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> Sending.
             </>
           ) : (
-            'Transmit Reset Link'
+            'Send reset link'
           )}
         </Button>
       </form>
 
-      <p className="text-center font-mono text-xs text-[var(--color-muted)]">
-        Remember callsign key?{' '}
+      <p className="text-center font-sans text-xs text-[var(--color-muted)]">
+        Remember your password?{' '}
         <Link href="/auth/login" className="text-[var(--color-primary)] hover:underline">
           Sign in
         </Link>
@@ -108,3 +108,4 @@ export default function ForgotPasswordPage() {
     </div>
   );
 }
+

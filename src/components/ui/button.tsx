@@ -15,12 +15,12 @@ const variants = {
   destructive:
     'bg-[#dc2626] dark:bg-[#e5484d] hover:opacity-90 text-white active:scale-[0.98]',
   accent:
-    'bg-[var(--color-accent)] hover:opacity-90 text-white font-medium shadow-xs active:scale-[0.98]',
+    'bg-[var(--color-primary)] hover:opacity-90 text-[var(--color-primary-foreground)] font-medium shadow-xs active:scale-[0.98]',
 } as const;
 
 const sizes = {
-  sm: 'h-8 px-3 text-xs rounded-lg',
-  md: 'h-9 px-3.5 text-sm rounded-lg',
+  sm: 'h-9 px-3 text-sm rounded-lg',
+  md: 'h-10 px-4 text-sm rounded-lg',
   lg: 'h-11 px-5 text-sm rounded-xl',
 } as const;
 
@@ -60,3 +60,4 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 Button.displayName = 'Button';
 
 export { Button };
+
