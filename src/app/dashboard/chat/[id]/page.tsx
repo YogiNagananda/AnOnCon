@@ -5,7 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { CHAT_INBOX_REFRESH, mergeMessages } from '@/lib/chat/messages';
+import { CHAT_INBOX_REFRESH, CHAT_INCOMING_FALLBACK, mergeMessages, recentSignalStart } from '@/lib/chat/messages';
+import type { IncomingMessage } from '@/lib/chat/messages';
 import type { PublicProfile } from '@/lib/supabase/types';
 import { Button } from '@/components/ui/button';
 import { BlockModal } from '@/components/safety/block-modal';
@@ -119,6 +120,16 @@ function ChatConversation({ chatId }: { chatId: string }) {
     let refreshing = false;
     let refreshAgain = false;
     let opened = false;
+    let checkedAt: string | undefined;
+    const receivedIds = new Set<string>();
+
+    function remember(id: string) {
+      receivedIds.add(id);
+      if (receivedIds.size > 1200) {
+        const oldest = receivedIds.values().next().value;
+        if (oldest) receivedIds.delete(oldest);
+      }
+    }
 
     async function refresh() {
       if (controller.signal.aborted) return;
@@ -129,7 +140,8 @@ function ChatConversation({ chatId }: { chatId: string }) {
       refreshing = true;
       const revision = clearRevision.current;
       try {
-        const res = await fetch(`/api/chats/${chatId}`, {
+        const suffix = checkedAt ? `?since=${encodeURIComponent(recentSignalStart(checkedAt))}` : '';
+        const res = await fetch(`/api/chats/${chatId}${suffix}`, {
           cache: 'no-store', signal: controller.signal,
         });
         const data = await res.json();
@@ -145,6 +157,7 @@ function ChatConversation({ chatId }: { chatId: string }) {
         const userId: string = data.currentUserId;
         sessionUserId = userId;
         const firstOpen = !opened;
+        if (typeof data.checkedAt === 'string') checkedAt = data.checkedAt;
         opened = true;
         readReceipts = data.readReceiptsVisible === true;
         const cutoff = Date.parse(data.chat.participant_1 === userId
@@ -152,18 +165,19 @@ function ChatConversation({ chatId }: { chatId: string }) {
         if (Number.isFinite(cutoff)) clearedAt.current = Math.max(clearedAt.current, cutoff);
         const history: MessageItem[] = data.messages ?? [];
         setCurrentUserId(userId);
-        setOtherUser(data.otherUser);
-        setMessages((previous) => mergeMessages(previous, history)
-          .filter((message) => Date.parse(message.created_at) > clearedAt.current));
+        if (firstOpen) setOtherUser(data.otherUser);
+        if (firstOpen || history.length > 0) {
+          setMessages((previous) => mergeMessages(previous, history)
+            .filter((message) => Date.parse(message.created_at) > clearedAt.current));
+        }
+        const newlyReceived = history.some((message) => !receivedIds.has(message.id));
+        history.forEach((message) => remember(message.id));
         if (firstOpen) {
           setReactions(data.reactions ?? []);
           requestAnimationFrame(scrollToBottom);
         }
         if (!channel) subscribe(userId);
-        if (history.some((message) => message.sender_id !== userId && !message.read_at) && readReceipts) {
-          // The server queues the receipts; the resulting events refresh the inbox.
-          requestAnimationFrame(scrollToBottom);
-        }
+        if (!firstOpen && newlyReceived) requestAnimationFrame(scrollToBottom);
       } catch {
         if (!opened && !controller.signal.aborted) toast.error('Could not load conversation');
       } finally {
@@ -189,6 +203,7 @@ function ChatConversation({ chatId }: { chatId: string }) {
         }, (payload) => {
           if (controller.signal.aborted || payload.eventType === 'DELETE') return;
           const message = payload.new as MessageItem;
+          remember(message.id);
           if (Date.parse(message.created_at) <= clearedAt.current ||
               message.deleted_by_users?.includes(userId)) {
             setMessages((previous) => previous.filter((item) => item.id !== message.id));
@@ -236,13 +251,21 @@ function ChatConversation({ chatId }: { chatId: string }) {
     void refresh();
     window.addEventListener('online', refreshVisible);
     document.addEventListener('visibilitychange', refreshVisible);
+    function onFallback(event: Event) {
+      const incoming = (event as CustomEvent<IncomingMessage[]>).detail;
+      if (incoming.some((item) => item.chat_id === chatId && !receivedIds.has(item.id))) void refresh();
+    }
+    window.addEventListener(CHAT_INCOMING_FALLBACK, onFallback);
+    let ticks = 0;
     const fallback = setInterval(() => {
-      if (!realtimeReady.current && sessionUserId && navigator.onLine) refreshVisible();
+      ticks += 1;
+      if (sessionUserId && navigator.onLine && (!realtimeReady.current || ticks % 6 === 0)) refreshVisible();
     }, 5000);
     return () => {
       controller.abort();
       clearInterval(fallback);
       window.removeEventListener('online', refreshVisible);
+      window.removeEventListener(CHAT_INCOMING_FALLBACK, onFallback);
       document.removeEventListener('visibilitychange', refreshVisible);
       channelRef.current = null;
       realtimeReady.current = false;

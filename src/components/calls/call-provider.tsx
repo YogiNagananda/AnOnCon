@@ -253,6 +253,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       {children}
       {activeCall && (
         <CallModal
+          key={activeCall.callId}
           call={activeCall}
           onAccept={acceptCall}
           onDecline={declineCall}

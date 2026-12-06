@@ -62,7 +62,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const { counts: unreadCounts } = useRealtimeCounts(profile?.id ?? null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const { counts: unreadCounts } = useRealtimeCounts(userId);
   const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
 
   useEffect(() => {
@@ -91,6 +92,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) return;
+      setUserId(user.id);
       const { data } = await supabase.from('profiles').select('*').eq('id', user.id).single();
       if (data) setProfile(data as Profile);
     }

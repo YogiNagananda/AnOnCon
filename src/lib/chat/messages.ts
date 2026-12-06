@@ -21,3 +21,10 @@ export function mergeMessages<T extends VersionedMessage>(existing: T[], incomin
 }
 
 export const CHAT_INBOX_REFRESH = 'anon:chat-inbox-refresh';
+export const CHAT_INCOMING_FALLBACK = 'anon:chat-incoming-fallback';
+
+export type IncomingMessage = { id: string; chat_id: string; created_at: string; read_at?: string | null };
+
+export function recentSignalStart(checkedAt: string) {
+  return new Date(Date.parse(checkedAt) - 4000).toISOString();
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -8,8 +8,6 @@ import { Input } from '@/components/ui/input';
 import { SendRequestModal } from '@/components/requests/send-request-modal';
 import {
   MapPin,
-  ShieldAlert,
-  AlertTriangle,
   RefreshCw,
   Users,
   Plus,
@@ -17,14 +15,20 @@ import {
   Calendar,
   Clock,
   Loader2,
-  CheckCircle2,
-  Compass,
   ArrowRight,
   EyeOff,
   Radio,
   UserPlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  BrowserLocationError,
+  getBrowserLocation,
+  getBrowserLocationContext,
+  hasGrantedBrowserLocation,
+  type BrowserLocation,
+  type LocationIssue,
+} from '@/lib/location/browser-geolocation';
 
 const AVATARS: Record<string, string> = {
   fox: '??', wolf: '??', cat: '??', panda: '??',
@@ -67,11 +71,14 @@ export default function NearbyPage() {
   // Nearby Mode State
   const [isNearbyActive, setIsNearbyActive] = useState(false);
   const [radiusPref, setRadiusPref] = useState<number>(500);
-  const [userCoords, setUserCoords] = useState<{ lat: number; lon: number } | null>(null);
+  const [userCoords, setUserCoords] = useState<BrowserLocation | null>(null);
   const [nearbyUsers, setNearbyUsers] = useState<NearbyUser[]>([]);
   const [loadingNearby, setLoadingNearby] = useState(false);
-  const [showSafetyTips, setShowSafetyTips] = useState(false);
-  const [safetyTipsAccepted, setSafetyTipsAccepted] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [locationIssue, setLocationIssue] = useState<LocationIssue | null>(null);
+  const [savingPresence, setSavingPresence] = useState(false);
+  const userChangedPresence = useRef(false);
+  const nearbyRequest = useRef<AbortController | null>(null);
   const [targetUser, setTargetUser] = useState<NearbyUser | null>(null);
 
   // Event Zones State
@@ -81,140 +88,146 @@ export default function NearbyPage() {
   const [joiningZone, setJoiningZone] = useState(false);
   const [showCreateZone, setShowCreateZone] = useState(false);
 
-  // Check initial presence status
+  // Restore existing presence without asking for a new browser permission.
   useEffect(() => {
+    const controller = new AbortController();
     async function checkStatus() {
       try {
-        const res = await fetch('/api/nearby/presence');
+        const res = await fetch('/api/nearby/presence', { signal: controller.signal });
+        if (!res.ok) return;
         const data = await res.json();
-        if (data.is_active) {
-          setIsNearbyActive(true);
-          setRadiusPref(data.radius_preference || 500);
-          setSafetyTipsAccepted(true);
-          requestBrowserLocation();
+        if (!data.is_active || controller.signal.aborted || userChangedPresence.current) return;
+        setIsNearbyActive(true);
+        setRadiusPref(data.radius_preference || 500);
+        if (!(await hasGrantedBrowserLocation()) || controller.signal.aborted || userChangedPresence.current) return;
+        try {
+          const coords = await getBrowserLocation(getBrowserLocationContext(), data.radius_preference <= 250);
+          if (!controller.signal.aborted && !userChangedPresence.current) setUserCoords(coords);
+        } catch (error) {
+          if (!controller.signal.aborted && !userChangedPresence.current && error instanceof BrowserLocationError) {
+            setLocationIssue(error.issue);
+          }
         }
-      } catch {}
+      } catch {
+        // The user can still enable Nearby directly if a presence check fails.
+      }
     }
-    checkStatus();
+    void checkStatus();
+    return () => controller.abort();
   }, []);
 
-  function requestBrowserLocation(onSuccess?: (lat: number, lon: number) => void) {
-    if (!navigator.geolocation) {
-      toast.error('Geolocation is not supported by your browser');
-      return;
+  async function savePresence(coords: BrowserLocation, radius: number) {
+    const res = await fetch('/api/nearby/presence', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        latitude: coords.lat,
+        longitude: coords.lon,
+        radius_preference: radius,
+        is_active: true,
+      }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      throw new Error(data?.error || 'Could not update Nearby. Try again.');
     }
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const coords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-        setUserCoords(coords);
-        onSuccess?.(coords.lat, coords.lon);
-      },
-      (err) => {
-        console.error('Location error:', err);
-        toast.error('Location permission denied. Nearby mode requires location access.');
-        setIsNearbyActive(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-    );
   }
 
   async function handleEnableNearby() {
-
-    requestBrowserLocation(async (lat, lon) => {
-      setLoadingNearby(true);
-      try {
-        const res = await fetch('/api/nearby/presence', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            latitude: lat,
-            longitude: lon,
-            radius_preference: radiusPref,
-            is_active: true,
-          }),
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          toast.error(data.error || 'Failed to activate Nearby Mode');
-          return;
-        }
-
-        setIsNearbyActive(true);
-        toast.success('Nearby is on');
-        fetchNearbyUsers(lat, lon, radiusPref);
-      } catch {
-        toast.error('Failed to enable Nearby Mode');
-      } finally {
-        setLoadingNearby(false);
-      }
-    });
+    if (locating || savingPresence) return;
+    userChangedPresence.current = true;
+    setLocating(true);
+    setLocationIssue(null);
+    try {
+      const coords = await getBrowserLocation(getBrowserLocationContext(), radiusPref <= 250);
+      await savePresence(coords, radiusPref);
+      setUserCoords(coords);
+      setIsNearbyActive(true);
+      if (!isNearbyActive) toast.success('Nearby is on');
+    } catch (error) {
+      if (error instanceof BrowserLocationError) {
+        setUserCoords(null);
+        setLocationIssue(error.issue);
+      } else toast.error(error instanceof Error ? error.message : 'Could not turn on Nearby');
+    } finally {
+      setLocating(false);
+    }
   }
 
   async function handleDisableNearby() {
+    if (locating || savingPresence) return;
+    userChangedPresence.current = true;
+    setSavingPresence(true);
     try {
-      await fetch('/api/nearby/presence', { method: 'DELETE' });
+      const res = await fetch('/api/nearby/presence', { method: 'DELETE' });
+      if (!res.ok) throw new Error();
+      nearbyRequest.current?.abort();
       setIsNearbyActive(false);
+      setUserCoords(null);
+      setLocationIssue(null);
+      setLoadingNearby(false);
       setNearbyUsers([]);
       toast.info('Nearby presence cleared');
     } catch {
-      toast.error('Failed to disable Nearby Mode');
+      toast.error('Could not turn off Nearby. Try again.');
+    } finally {
+      setSavingPresence(false);
     }
   }
 
   async function handleRadiusChange(newRadius: number) {
-    setRadiusPref(newRadius);
-    if (!isNearbyActive || !userCoords) return;
+    if (locating || savingPresence || radiusPref === newRadius) return;
+    if (!isNearbyActive || !userCoords) {
+      setRadiusPref(newRadius);
+      return;
+    }
 
+    userChangedPresence.current = true;
+    setSavingPresence(true);
     try {
-      await fetch('/api/nearby/presence', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          latitude: userCoords.lat,
-          longitude: userCoords.lon,
-          radius_preference: newRadius,
-          is_active: true,
-        }),
-      });
-      fetchNearbyUsers(userCoords.lat, userCoords.lon, newRadius);
-    } catch {}
+      await savePresence(userCoords, newRadius);
+      setRadiusPref(newRadius);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not change search radius');
+    } finally {
+      setSavingPresence(false);
+    }
   }
 
-  const fetchNearbyUsers = useCallback(
-    async (lat?: number, lon?: number, rad?: number) => {
-      const cLat = lat ?? userCoords?.lat;
-      const cLon = lon ?? userCoords?.lon;
-      const cRad = rad ?? radiusPref;
-
-      if (cLat == null || cLon == null) return;
-
-      setLoadingNearby(true);
-      try {
-        const res = await fetch(`/api/nearby?lat=${cLat}&lon=${cLon}&radius=${cRad}`);
-        const data = await res.json();
-        if (res.ok) {
-          setNearbyUsers(data.users || []);
-        }
-      } catch {
-        toast.error('Failed to refresh vicinity');
-      } finally {
-        setLoadingNearby(false);
+  const fetchNearbyUsers = useCallback(async () => {
+    if (!userCoords) return;
+    nearbyRequest.current?.abort();
+    const controller = new AbortController();
+    nearbyRequest.current = controller;
+    setLoadingNearby(true);
+    try {
+      const { lat, lon } = userCoords;
+      const res = await fetch(`/api/nearby?lat=${lat}&lon=${lon}&radius=${radiusPref}`, { signal: controller.signal });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      if (controller.signal.aborted) return;
+      if (data.nearby_active === false) {
+        setIsNearbyActive(false);
+        setUserCoords(null);
       }
-    },
-    [userCoords, radiusPref]
-  );
+      setNearbyUsers(data.users || []);
+    } catch {
+      if (!controller.signal.aborted) toast.error('Could not refresh Nearby');
+    } finally {
+      if (!controller.signal.aborted) setLoadingNearby(false);
+    }
+  }, [userCoords, radiusPref]);
 
   useEffect(() => {
     if (!isNearbyActive || !userCoords) return;
-
-    fetchNearbyUsers();
+    void fetchNearbyUsers();
     const interval = setInterval(() => {
-      fetchNearbyUsers();
-    }, 30000);
-
-    return () => clearInterval(interval);
+      if (document.visibilityState === 'visible') void fetchNearbyUsers();
+    }, 30_000);
+    return () => {
+      clearInterval(interval);
+      nearbyRequest.current?.abort();
+    };
   }, [isNearbyActive, userCoords, fetchNearbyUsers]);
 
   const fetchZones = useCallback(async () => {
@@ -327,7 +340,7 @@ export default function NearbyPage() {
                   See who's nearby
                 </h2>
                 <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed max-w-xl">
-                  Nearby uses your location to find other members. The server converts coordinates to an approximate grid, and other members see a distance band.
+                  Nearby uses your location to find other members. The server converts coordinates to an approximate grid, and other members see a distance band. Never share your address, contact details, or payment information with strangers.
                 </p>
               </div>
 
@@ -364,20 +377,20 @@ export default function NearbyPage() {
                 </div>
               </div>
 
-              <div className="pt-2">
+              <div className="pt-2 space-y-3">
+                {locationIssue && <LocationHelp issue={locationIssue} />}
                 <Button
                   onClick={handleEnableNearby}
-                  disabled={loadingNearby}
+                  disabled={locating || savingPresence}
+                  aria-busy={locating}
                   className="font-sans text-xs px-6 py-2"
                 >
-                  {loadingNearby ? (
+                  {locating ? (
                     <>
                       <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-                      Getting your location.
+                      Getting your location…
                     </>
-                  ) : (
-                    'Use my location'
-                  )}
+                  ) : locationIssue ? 'Try location again' : 'Use my location'}
                 </Button>
               </div>
             </div>
@@ -410,7 +423,7 @@ export default function NearbyPage() {
                     size="sm"
                     variant="ghost"
                     onClick={() => fetchNearbyUsers()}
-                    disabled={loadingNearby}
+                    disabled={loadingNearby || !userCoords || locating || savingPresence}
                     className="text-xs font-sans h-8"
                     title="Refresh vicinity"
                   >
@@ -421,12 +434,27 @@ export default function NearbyPage() {
                     size="sm"
                     variant="destructive"
                     onClick={handleDisableNearby}
+                    disabled={locating || savingPresence}
                     className="text-xs font-sans h-8"
                   >
                     Turn Off
                   </Button>
                 </div>
               </div>
+
+              {!userCoords ? (
+                <div className="space-y-3 rounded-xl border border-[var(--color-border)] p-4">
+                  <p className="text-sm">Your previous Nearby session is still active. Use your location to see results here, or turn Nearby off above.</p>
+                  {locationIssue && <LocationHelp issue={locationIssue} />}
+                  <Button onClick={handleEnableNearby} disabled={locating || savingPresence} size="sm">
+                    {locating ? 'Getting your location…' : 'Use my location'}
+                  </Button>
+                </div>
+              ) : userCoords.accuracy > radiusPref ? (
+                <p className="text-xs text-[var(--color-muted)]">
+                  Your location is less precise than this search radius. Try a wider radius or enable precise location for your browser in your phone settings.
+                </p>
+              ) : null}
 
               {/* Radius Preference Selector */}
               <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] font-sans text-xs">
@@ -443,6 +471,7 @@ export default function NearbyPage() {
                       key={r}
                       type="button"
                       onClick={() => handleRadiusChange(r)}
+                      disabled={locating || savingPresence}
                       className={`px-3 py-1 rounded text-xs transition-colors ${
                         radiusPref === r
                           ? 'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] font-medium shadow-sm'
@@ -456,7 +485,7 @@ export default function NearbyPage() {
               </div>
 
               {/* Nearby Users List */}
-              {loadingNearby && nearbyUsers.length === 0 ? (
+              {!userCoords ? null : loadingNearby && nearbyUsers.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 font-sans text-xs text-[var(--color-muted)]">
                   <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)] mb-2" />
                   <p>Scanning vicinity coordinates...</p>
@@ -657,56 +686,6 @@ export default function NearbyPage() {
         </div>
       )}
 
-      {/* Safety Tips Modal */}
-      {showSafetyTips && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] p-6 shadow-2xl space-y-4 antialiased">
-            <div className="flex items-center gap-2.5 text-amber-500 font-sans text-xs normal-case">
-              <ShieldAlert className="h-4 w-4 shrink-0" />
-              <span className="font-semibold">Vicinity Safety Parameters</span>
-            </div>
-
-            <div className="space-y-3 text-xs text-[var(--color-text-secondary)] leading-relaxed">
-              <div className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-500 font-sans">
-                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-                <span>Never share your real name, phone number, address, or payment details.</span>
-              </div>
-
-              <div className="space-y-2 font-sans text-xs">
-                <p className="flex items-center gap-2 text-[var(--color-text)]">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                  Exact GPS is snapped to ~110m cells before storing.
-                </p>
-                <p className="flex items-center gap-2 text-[var(--color-text)]">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                  Peers only see distance bands (&ldquo;within 100 m&rdquo;, &ldquo;within 500 m&rdquo;).
-                </p>
-                <p className="flex items-center gap-2 text-[var(--color-text)]">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                  Radar presence automatically expires after 30 minutes.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--color-border)] font-sans text-xs">
-              <Button variant="ghost" size="sm" onClick={() => setShowSafetyTips(false)}>
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => {
-                  setSafetyTipsAccepted(true);
-                  setShowSafetyTips(false);
-                  handleEnableNearby();
-                }}
-              >
-                Enable Nearby
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Create Event Zone Modal */}
       {showCreateZone && (
         <CreateZoneModal
@@ -734,6 +713,43 @@ export default function NearbyPage() {
   );
 }
 
+function LocationHelp({ issue }: { issue: LocationIssue }) {
+  const help: Record<LocationIssue, { title: string; details: string }> = {
+    denied: {
+      title: 'Location access is blocked',
+      details: 'In Android Chrome, tap the icon beside the address bar → Permissions → Location → Allow. Also turn on phone Location and allow location for Chrome in Android Settings → Apps → Chrome → Permissions. Then come back and try again.',
+    },
+    timeout: {
+      title: 'Getting a location took too long',
+      details: 'Check that your phone’s Location is on. Try again near a window or outdoors.',
+    },
+    unavailable: {
+      title: 'Your device couldn’t find its location',
+      details: 'Turn on Location in your phone settings, check the connection, and try again.',
+    },
+    policy: {
+      title: 'This view doesn’t allow location',
+      details: 'Open Anon Connect directly in Chrome or another browser, not inside another app or an embedded preview.',
+    },
+    insecure: {
+      title: 'Location requires a secure page',
+      details: 'Open the HTTPS address for Anon Connect and try again.',
+    },
+    unsupported: {
+      title: 'This browser doesn’t support location here',
+      details: 'Open Anon Connect directly in a current browser such as Chrome.',
+    },
+  };
+  const { title, details } = help[issue];
+  return (
+    <div role="alert" className="rounded-lg border border-amber-500/40 p-3 text-sm space-y-1">
+      <p className="font-semibold">{title}</p>
+      <p>{details}</p>
+      <Link href="/dashboard/discover" className="inline-block underline">Discover globally instead</Link>
+    </div>
+  );
+}
+
 function CreateZoneModal({
   onClose,
   onCreated,
@@ -748,53 +764,42 @@ function CreateZoneModal({
   const [hours, setHours] = useState(6);
   const [loading, setLoading] = useState(false);
 
+  const [locationIssue, setLocationIssue] = useState<LocationIssue | null>(null);
+
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) {
-      toast.error('Event zone name required');
-      return;
-    }
-
+    if (loading || !name.trim()) return;
     setLoading(true);
-
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const endsAt = new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
-
-          const res = await fetch('/api/nearby/zones', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              name: name.trim(),
-              description: desc.trim() || null,
-              latitude: pos.coords.latitude,
-              longitude: pos.coords.longitude,
-              radius_meters: radius,
-              join_code: code.trim().toUpperCase() || undefined,
-              ends_at: endsAt,
-            }),
-          });
-
-          const data = await res.json();
-          if (!res.ok) {
-            toast.error(data.error || 'Failed to create zone');
-            return;
-          }
-
-          toast.success('Event zone created!');
-          onCreated(data.zone);
-        } catch {
-          toast.error('Failed to create zone');
-        } finally {
-          setLoading(false);
-        }
-      },
-      () => {
-        toast.error('Location is required to anchor event zone geofence');
-        setLoading(false);
+    setLocationIssue(null);
+    try {
+      const pos = await getBrowserLocation(getBrowserLocationContext(), true);
+      const endsAt = new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+      const res = await fetch('/api/nearby/zones', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          description: desc.trim() || null,
+          latitude: pos.lat,
+          longitude: pos.lon,
+          radius_meters: radius,
+          join_code: code.trim().toUpperCase() || undefined,
+          ends_at: endsAt,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to create zone');
+        return;
       }
-    );
+      toast.success('Event zone created!');
+      onCreated(data.zone);
+    } catch (error) {
+      if (error instanceof BrowserLocationError) setLocationIssue(error.issue);
+      else toast.error('Failed to create zone');
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -814,6 +819,7 @@ function CreateZoneModal({
         </div>
 
         <form onSubmit={handleCreate} className="space-y-4">
+          {locationIssue && <LocationHelp issue={locationIssue} />}
           <div>
             <label className="text-xs font-sans normal-case text-[var(--color-muted)] block mb-1">
               Event name *

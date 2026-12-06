@@ -1,0 +1,90 @@
+export type BrowserLocation = { lat: number; lon: number; accuracy: number };
+export type LocationIssue =
+  | 'insecure'
+  | 'unsupported'
+  | 'policy'
+  | 'denied'
+  | 'unavailable'
+  | 'timeout';
+
+export class BrowserLocationError extends Error {
+  readonly issue: LocationIssue;
+
+  constructor(issue: LocationIssue) {
+    super(issue);
+    this.issue = issue;
+    this.name = 'BrowserLocationError';
+  }
+}
+
+type BrowserLocationContext = {
+  secure: boolean;
+  geolocation?: Pick<Geolocation, 'getCurrentPosition'>;
+  policyAllows?: boolean;
+};
+
+function readPosition(
+  geolocation: NonNullable<BrowserLocationContext['geolocation']>,
+  options: PositionOptions,
+): Promise<BrowserLocation> {
+  return new Promise((resolve, reject) => {
+    geolocation.getCurrentPosition(({ coords }) => {
+      if (!Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude)) {
+        reject(new BrowserLocationError('unavailable'));
+        return;
+      }
+      resolve({ lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy });
+    }, ({ code }) => {
+      reject(new BrowserLocationError(code === 1 ? 'denied' : code === 3 ? 'timeout' : 'unavailable'));
+    }, options);
+  });
+}
+
+export function getBrowserLocationContext(): BrowserLocationContext {
+  // Chromium still exposes featurePolicy; use policy detection only when supported.
+  const doc = document as Document & {
+    permissionsPolicy?: { allowsFeature(feature: string): boolean };
+    featurePolicy?: { allowsFeature(feature: string): boolean };
+  };
+  const policy = doc.permissionsPolicy ?? doc.featurePolicy;
+  return {
+    secure: window.isSecureContext,
+    geolocation: navigator.geolocation,
+    policyAllows: policy?.allowsFeature('geolocation'),
+  };
+}
+
+export async function getBrowserLocation(
+  context: BrowserLocationContext,
+  preferPrecise = false,
+): Promise<BrowserLocation> {
+  if (!context.secure) throw new BrowserLocationError('insecure');
+  if (context.policyAllows === false) throw new BrowserLocationError('policy');
+  if (!context.geolocation) throw new BrowserLocationError('unsupported');
+
+  try {
+    // This call starts synchronously from the user's button press. Don't await a
+    // permission preflight first; getCurrentPosition is what asks permission.
+    return await readPosition(context.geolocation, {
+      enableHighAccuracy: preferPrecise,
+      maximumAge: preferPrecise ? 0 : 60_000,
+      timeout: preferPrecise ? 8_000 : 5_000,
+    });
+  } catch (error) {
+    // A real denial must never cause a second prompt; retry only acquisition errors.
+    if (!(error instanceof BrowserLocationError) || error.issue === 'denied') throw error;
+    return readPosition(context.geolocation, {
+      enableHighAccuracy: !preferPrecise,
+      maximumAge: preferPrecise ? 60_000 : 0,
+      timeout: preferPrecise ? 5_000 : 8_000,
+    });
+  }
+}
+
+export async function hasGrantedBrowserLocation(): Promise<boolean> {
+  try {
+    return (await navigator.permissions?.query({ name: 'geolocation' }))?.state === 'granted';
+  } catch {
+    return false; // Older browsers can still request location from a user tap.
+  }
+}

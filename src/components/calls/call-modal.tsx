@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Room, RoomEvent, Track, RemoteTrack } from 'livekit-client';
-import { ActiveCallState } from './call-provider';
+import type { ActiveCallState } from './call-provider';
+import { findCallSpeaker, microphoneFailure } from '@/lib/calls/audio-devices';
 import { ReportModal } from '@/components/safety/report-modal';
 import { CallSafetyModal } from '@/components/safety/call-safety-modal';
 import {
@@ -17,6 +18,7 @@ import {
   Loader2,
   Clock,
   Radio,
+  Volume2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -42,7 +44,16 @@ export function CallModal({
   onToggleVideo,
 }: CallModalProps) {
   const [duration, setDuration] = useState(0);
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
+  const [micBusy, setMicBusy] = useState(false);
+  const [micError, setMicError] = useState<string | null>(null);
+  const [audioBlocked, setAudioBlocked] = useState(false);
+  const [roomReady, setRoomReady] = useState(false);
+  const [remoteConnected, setRemoteConnected] = useState(false);
+  const [speakerActive, setSpeakerActive] = useState(false);
+  const [outputBusy, setOutputBusy] = useState(false);
+  const [audioOutputLabel, setAudioOutputLabel] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [showReportModal, setShowReportModal] = useState(false);
   const [showCallSafetyPrompt, setShowCallSafetyPrompt] = useState(false);
   const [connecting, setConnecting] = useState(false);
@@ -87,14 +98,27 @@ export function CallModal({
     return () => clearInterval(interval);
   }, [call.status]);
 
-  // Connect to LiveKit Room once Call becomes Active
+  // Connect to the configured media room, then publish the microphone.
   useEffect(() => {
     if (call.status !== 'active') return;
 
-    let active = true;
+    const controller = new AbortController();
+    let room: Room | null = null;
+    const remoteAudio = new Map<RemoteTrack, HTMLMediaElement>();
+    const audioContainer = audioContainerRef.current;
+    const isCurrent = () => !controller.signal.aborted;
 
     async function connectRoom() {
       setConnecting(true);
+      setRoomReady(false);
+      setRemoteConnected(false);
+      setIsMuted(true);
+      setMicBusy(false);
+      setMicError(null);
+      setAudioBlocked(false);
+      setSpeakerActive(false);
+      setAudioOutputLabel(null);
+      setOutputBusy(false);
       setLivekitError(null);
 
       try {
@@ -102,100 +126,207 @@ export function CallModal({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ chat_id: call.chatId, call_id: call.callId }),
+          signal: controller.signal,
         });
-
         const tokenData = await tokenRes.json();
-
-        if (!tokenRes.ok) {
-          if (tokenRes.status === 503) {
-            setLivekitError('LiveKit WebRTC gateway pending setup.');
-          } else {
-            setLivekitError(tokenData.error || 'Failed to authenticate audio link');
-          }
-          setConnecting(false);
+        if (!isCurrent()) return;
+        if (!tokenRes.ok || !tokenData.livekit_url || !tokenData.token) {
+          setLivekitError(tokenData.error || 'The audio service could not authorize this call.');
           return;
         }
 
-        const room = new Room({
-          adaptiveStream: true,
-          dynacast: true,
-        });
-        roomRef.current = room;
+        const nextRoom = new Room({ adaptiveStream: true, dynacast: true });
+        room = nextRoom;
+        roomRef.current = nextRoom;
 
-        room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
-          if (!active) return;
-          if (track.kind === Track.Kind.Audio) {
-            const el = track.attach();
-            audioContainerRef.current?.appendChild(el);
-          } else if (track.kind === Track.Kind.Video) {
-            if (remoteVideoRef.current) {
-              track.attach(remoteVideoRef.current);
-            }
+        const syncParticipants = () => {
+          if (isCurrent()) setRemoteConnected(nextRoom.remoteParticipants.size > 0);
+        };
+        nextRoom.on(RoomEvent.ParticipantConnected, syncParticipants);
+        nextRoom.on(RoomEvent.ParticipantDisconnected, syncParticipants);
+        nextRoom.on(RoomEvent.AudioPlaybackStatusChanged, () => {
+          if (isCurrent()) setAudioBlocked(!nextRoom.canPlaybackAudio);
+        });
+        nextRoom.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
+          if (!isCurrent()) return;
+          if (track.kind === Track.Kind.Audio && audioContainer && !remoteAudio.has(track)) {
+            const element = track.attach();
+            remoteAudio.set(track, element);
+            audioContainer.appendChild(element);
+          } else if (track.kind === Track.Kind.Video && remoteVideoRef.current) {
+            track.attach(remoteVideoRef.current);
           }
         });
-
-        room.on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => {
+        nextRoom.on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => {
           track.detach();
+          remoteAudio.get(track)?.remove();
+          remoteAudio.delete(track);
+        });
+        nextRoom.on(RoomEvent.Reconnecting, () => {
+          if (isCurrent()) setConnecting(true);
+        });
+        nextRoom.on(RoomEvent.Reconnected, () => {
+          if (!isCurrent()) return;
+          setConnecting(false);
+          setRoomReady(true);
+          setAudioBlocked(!nextRoom.canPlaybackAudio);
+          syncParticipants();
+        });
+        nextRoom.on(RoomEvent.Disconnected, () => {
+          if (!isCurrent()) return;
+          setConnecting(false);
+          setRoomReady(false);
+          setRemoteConnected(false);
+          setLivekitError('Audio disconnected. Reconnect audio to continue.');
         });
 
-        room.on(RoomEvent.Disconnected, () => {
-          if (active) onEnd();
-        });
+        await nextRoom.connect(tokenData.livekit_url, tokenData.token);
+        if (!isCurrent()) {
+          await nextRoom.disconnect();
+          return;
+        }
+        setConnecting(false);
+        setRoomReady(true);
+        setAudioBlocked(!nextRoom.canPlaybackAudio);
+        syncParticipants();
 
-        await room.connect(tokenData.livekit_url || 'wss://demo.livekit.cloud', tokenData.token);
-
-        // Turn on microphone by default
-        await room.localParticipant.setMicrophoneEnabled(true);
-      } catch (err: any) {
-        console.error('LiveKit connection error:', err);
-        setLivekitError(err.message || 'WebRTC transmission failed');
+        setMicBusy(true);
+        try {
+          const publication = await nextRoom.localParticipant.setMicrophoneEnabled(true);
+          if (!publication) throw new Error('No microphone was published');
+          if (isCurrent()) setIsMuted(false);
+        } catch (error) {
+          if (isCurrent()) setMicError(microphoneFailure(error));
+        } finally {
+          if (isCurrent()) setMicBusy(false);
+        }
+      } catch (error) {
+        if (!isCurrent()) return;
+        console.error('LiveKit connection error:', error);
+        setLivekitError('Could not connect to the audio service. Try reconnecting.');
       } finally {
-        if (active) setConnecting(false);
+        if (isCurrent()) setConnecting(false);
       }
     }
 
-    connectRoom();
-
+    void connectRoom();
     return () => {
-      active = false;
-      if (roomRef.current) {
-        roomRef.current.disconnect();
-        roomRef.current = null;
+      controller.abort();
+      if (roomRef.current === room) roomRef.current = null;
+      for (const [track, element] of remoteAudio) {
+        track.detach(element);
+        element.remove();
       }
+      if (room) void room.disconnect();
     };
-  }, [call.status, call.chatId, call.callId, onEnd]);
+  }, [call.status, call.chatId, call.callId, attempt]);
 
-  // Microphone mute toggle
   async function handleToggleMic() {
-    if (!roomRef.current) return;
-    const nextMuted = !isMuted;
-    setIsMuted(nextMuted);
-    await roomRef.current.localParticipant.setMicrophoneEnabled(!nextMuted);
+    const room = roomRef.current;
+    if (!room || !roomReady || connecting || micBusy) return;
+    const enable = isMuted;
+    setMicBusy(true);
+    setMicError(null);
+    // The tap can also unblock incoming audio on browsers that require an explicit gesture.
+    if (!room.canPlaybackAudio) void room.startAudio().catch(() => setAudioBlocked(true));
+    try {
+      const publication = await room.localParticipant.setMicrophoneEnabled(enable);
+      if (enable && !publication) throw new Error('No microphone was published');
+      if (roomRef.current === room) setIsMuted(!enable);
+    } catch (error) {
+      if (roomRef.current === room) setMicError(
+        enable ? microphoneFailure(error) : 'The microphone could not be muted. Try again or end the call.'
+      );
+    } finally {
+      if (roomRef.current === room) setMicBusy(false);
+    }
   }
 
-  // Handle Video Opt-In and Attachment
-  useEffect(() => {
-    if (call.status !== 'active' || !roomRef.current) return;
+  async function handleEnableAudio() {
+    const room = roomRef.current;
+    if (!room) return;
+    try {
+      await room.startAudio();
+      if (roomRef.current === room) setAudioBlocked(!room.canPlaybackAudio);
+    } catch {
+      if (roomRef.current === room) setAudioBlocked(true);
+    }
+  }
 
-    async function syncVideo() {
-      if (!roomRef.current) return;
-
-      if (bothVideoEnabled) {
-        await roomRef.current.localParticipant.setCameraEnabled(true);
-        const camPub = roomRef.current.localParticipant.getTrackPublication(Track.Source.Camera);
-        if (camPub?.videoTrack && localVideoRef.current) {
-          camPub.videoTrack.attach(localVideoRef.current);
+  async function handleAudioOutput() {
+    const room = roomRef.current;
+    if (!room || !roomReady || connecting || outputBusy) return;
+    const devices = navigator.mediaDevices as (MediaDevices & {
+      selectAudioOutput?: () => Promise<MediaDeviceInfo>;
+    }) | undefined;
+    if (!devices || !('setSinkId' in HTMLMediaElement.prototype)) {
+      toast.info('This browser controls speaker routing. Use your device’s media output controls or disconnect your headset.');
+      return;
+    }
+    setOutputBusy(true);
+    try {
+      if (speakerActive) {
+        await room.switchActiveDevice('audiooutput', 'default');
+        if (roomRef.current === room) {
+          setSpeakerActive(false);
+          setAudioOutputLabel(null);
+        }
+      } else if (devices.selectAudioOutput) {
+        // Must be called directly from the button gesture, before other asynchronous work.
+        const output = await devices.selectAudioOutput();
+        await room.switchActiveDevice('audiooutput', output.deviceId);
+        if (roomRef.current === room) {
+          setSpeakerActive(Boolean(findCallSpeaker([output])));
+          setAudioOutputLabel(output.label || 'Selected output');
         }
       } else {
-        await roomRef.current.localParticipant.setCameraEnabled(false);
-        if (localVideoRef.current) {
+        const speaker = findCallSpeaker(await devices.enumerateDevices());
+        if (!speaker) {
+          toast.info('No selectable loudspeaker was exposed. Use your device’s media output controls.');
+          return;
+        }
+        await room.switchActiveDevice('audiooutput', speaker.deviceId);
+        if (roomRef.current === room) {
+          setSpeakerActive(true);
+          setAudioOutputLabel(speaker.label);
+        }
+      }
+    } catch {
+      toast.info('Audio output didn’t change. Check your device’s media output controls.');
+    } finally {
+      if (roomRef.current === room) setOutputBusy(false);
+    }
+  }
+
+  // Camera activation still requires mutual opt-in; run again once media connects.
+  useEffect(() => {
+    const room = roomRef.current;
+    if (call.status !== 'active' || !roomReady || !room) return;
+    let cancelled = false;
+
+    async function syncVideo(activeRoom: Room) {
+      try {
+        const publication = await activeRoom.localParticipant.setCameraEnabled(bothVideoEnabled);
+        if (cancelled || roomRef.current !== activeRoom) return;
+        if (bothVideoEnabled) {
+          if (publication?.videoTrack && localVideoRef.current) {
+            publication.videoTrack.attach(localVideoRef.current);
+          }
+          for (const peer of activeRoom.remoteParticipants.values()) {
+            const remote = peer.getTrackPublication(Track.Source.Camera)?.videoTrack;
+            if (remote && remoteVideoRef.current) remote.attach(remoteVideoRef.current);
+          }
+        } else if (localVideoRef.current) {
           localVideoRef.current.srcObject = null;
         }
+      } catch {
+        if (!cancelled) toast.error('Camera could not be changed. The voice call can continue.');
       }
     }
 
-    syncVideo();
-  }, [bothVideoEnabled, call.status]);
+    void syncVideo(room);
+    return () => { cancelled = true; };
+  }, [bothVideoEnabled, call.status, roomReady]);
 
   function formatDuration(sec: number) {
     const mins = Math.floor(sec / 60);
@@ -333,8 +464,25 @@ export function CallModal({
 
         {livekitError && (
           <div className="bg-[var(--color-surface-raised)] border-b border-[var(--color-border)] px-4 py-2 text-center text-xs font-sans text-[var(--color-muted)]">
-            {livekitError}
+            <p role="alert">{livekitError}</p>
+            {!connecting && !roomReady && (
+              <button type="button" className="mt-2 underline" onClick={() => setAttempt((value) => value + 1)}>
+                Reconnect audio
+              </button>
+            )}
           </div>
+        )}
+        {micError && (
+          <p role="alert" className="px-4 py-2 text-center text-xs text-amber-500">{micError}</p>
+        )}
+        {roomReady && audioBlocked && (
+          <button
+            type="button"
+            onClick={() => void handleEnableAudio()}
+            className="px-4 py-3 text-center text-sm font-medium bg-emerald-500/15 text-emerald-500"
+          >
+            Tap to hear call audio
+          </button>
         )}
 
         {/* Top Header: Partner info & Call Duration */}
@@ -347,9 +495,9 @@ export function CallModal({
               <p className="text-xs font-semibold text-[var(--color-text)]">
                 {call.otherUserName}
               </p>
-              <p className="text-xs font-sans text-emerald-500 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span>active link � anonymous</span>
+              <p role="status" className="text-xs font-sans text-[var(--color-muted)]">
+                {connecting ? 'Connecting audio…' : !roomReady ? 'Audio not connected' :
+                  !remoteConnected ? 'Waiting for the other person’s audio connection' : 'Audio connected'}
               </p>
             </div>
           </div>
@@ -400,7 +548,7 @@ export function CallModal({
                     ? 'Your camera is armed. Waiting for partner camera opt-in.'
                     : !myVideoOptIn && partnerVideoOptIn
                     ? 'Peer requested mutual camera feed. Enable camera to accept.'
-                    : 'Audio link active. Mutual video requires opt-in from both participants.'}
+                    : 'Video requires both participants to opt in.'}
                 </p>
               </div>
 
@@ -433,16 +581,32 @@ export function CallModal({
             {/* Mic Toggle */}
             <button
               type="button"
-              onClick={handleToggleMic}
-              className={`w-11 h-11 rounded-lg flex items-center justify-center transition-colors ${
+              onClick={() => void handleToggleMic()}
+              disabled={!roomReady || connecting || micBusy}
+              className={`w-11 h-11 rounded-lg flex items-center justify-center transition-colors disabled:opacity-40 ${
                 isMuted
                   ? 'bg-red-500/10 text-red-500 border border-red-500/30'
                   : 'bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-bg)]'
               }`}
               title={isMuted ? 'Unmute microphone' : 'Mute microphone'}
-              aria-label="Toggle Microphone"
+              aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
             >
               {isMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleAudioOutput()}
+              disabled={!roomReady || connecting || outputBusy}
+              aria-label={speakerActive ? 'Use system default audio output' : 'Select loudspeaker or audio output'}
+              aria-pressed={speakerActive}
+              title={speakerActive ? 'Use system default audio' : audioOutputLabel || 'Loudspeaker / audio output'}
+              className={`w-11 h-11 rounded-lg flex items-center justify-center border transition-colors disabled:opacity-40 ${
+                audioOutputLabel ? 'border-emerald-500/40 text-emerald-500' :
+                  'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text)]'
+              }`}
+            >
+              <Volume2 className="h-4 w-4" />
             </button>
 
             {/* Video Toggle */}

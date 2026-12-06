@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
+import { browserAlertsEnabled, setBrowserAlerts } from '@/lib/chat/browser-alerts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -35,6 +36,8 @@ export default function SettingsPage() {
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [messageAlerts, setMessageAlerts] = useState(false);
+  const [settingAlerts, setSettingAlerts] = useState(false);
   const [saving, setSaving] = useState(false);
 
   // Editable fields
@@ -79,6 +82,7 @@ export default function SettingsPage() {
       }
 
       setProfile(data);
+      setMessageAlerts(browserAlertsEnabled(data.id));
       setDisplayName(data.display_name);
       setBio(data.bio || '');
       setGender(data.gender || '');
@@ -91,6 +95,18 @@ export default function SettingsPage() {
     }
     loadProfile();
   }, [supabase, router]);
+
+  async function toggleMessageAlerts() {
+    if (!profile || settingAlerts) return;
+    setSettingAlerts(true);
+    try {
+      setMessageAlerts(await setBrowserAlerts(profile.id, !messageAlerts));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not enable message alerts.');
+    } finally {
+      setSettingAlerts(false);
+    }
+  }
 
   function canChangeName(): boolean {
     if (!profile?.display_name_changed_at) return true;
@@ -505,6 +521,18 @@ export default function SettingsPage() {
                 </div>
               </div>
             )}
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h2 className="font-medium text-[var(--color-text)]">Browser message alerts</h2>
+              <p className="mt-1 text-xs text-[var(--color-muted)]">Show a private alert while Anon Connect is open in another tab. Message text stays hidden.</p>
+            </div>
+            <Button type="button" variant="outline" disabled={settingAlerts} aria-pressed={messageAlerts} onClick={toggleMessageAlerts}>
+              {messageAlerts ? 'Turn off' : 'Enable'}
+            </Button>
           </div>
         </section>
 

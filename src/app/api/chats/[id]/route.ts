@@ -42,23 +42,33 @@ export async function GET(
       return NextResponse.json({ error: 'This conversation has been closed' }, { status: 403 });
     }
 
-    // 4. Fetch messages (filtering out cleared_at and user's deleted_by_users)
+    // The synchronization path only asks for the changed tail, not full history/reactions.
+    const since = request.nextUrl.searchParams.get('since');
+    const sinceMs = since === null ? null : Date.parse(since);
+    if (sinceMs !== null && !Number.isFinite(sinceMs)) {
+      return NextResponse.json({ error: 'Invalid message timestamp' }, { status: 400 });
+    }
     const isP1 = chat.participant_1 === user.id;
     const clearedAt = isP1 ? chat.cleared_at_p1 : chat.cleared_at_p2;
 
+    const checkedAt = new Date().toISOString();
     let msgQuery = supabase
       .from('messages')
       .select('*')
       .eq('chat_id', chatId)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(sinceMs === null ? 1000 : 200);
 
     if (clearedAt) {
       msgQuery = msgQuery.gt('created_at', clearedAt);
     }
 
+    if (sinceMs !== null) msgQuery = msgQuery.gte('updated_at', new Date(sinceMs).toISOString());
+
     const [{ data: messages, error: msgError }, { data: otherUser }, { data: myProfile }] = await Promise.all([
       msgQuery,
-      supabase.from('public_profiles').select('*').eq('id', otherUserId).single(),
+      sinceMs === null ? supabase.from('public_profiles').select('*').eq('id', otherUserId).single() : { data: null },
       supabase.from('profiles').select('read_receipts_visible').eq('id', user.id).maybeSingle(),
     ]);
 
@@ -69,7 +79,7 @@ export async function GET(
     }
 
     // Filter out messages deleted specifically by this user
-    const filteredMessages = (messages || []).filter(
+    const filteredMessages = (messages ?? []).reverse().filter(
       (m) => !(m.deleted_by_users && m.deleted_by_users.includes(user.id))
     );
 
@@ -92,7 +102,7 @@ export async function GET(
     // 6. Fetch message reactions (resilient if migration 00009 not yet applied)
     let reactions: Array<{ id: string; message_id: string; user_id: string; emoji: string; created_at: string }> = [];
     const messageIds = filteredMessages.map((m) => m.id);
-    if (messageIds.length > 0) {
+    if (sinceMs === null && messageIds.length > 0) {
       const { data: reactionRows, error: reactionsError } = await supabase
         .from('message_reactions')
         .select('id, message_id, user_id, emoji, created_at')
@@ -105,6 +115,7 @@ export async function GET(
 
     return NextResponse.json({
       chat,
+      checkedAt,
       currentUserId: user.id,
       readReceiptsVisible,
       otherUser,

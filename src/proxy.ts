@@ -20,14 +20,15 @@ const PROTECTED_PREFIXES = ['/dashboard', '/settings', '/onboarding', '/groups',
 
 export async function proxy(request: NextRequest) {
   // Static public pages do not require an authentication session.
-  const publicPages = ['/', '/terms', '/privacy', '/guidelines', '/safety'];
+  const publicPages = ['/', '/terms', '/privacy', '/guidelines', '/safety', '/message-alerts-sw.js'];
   if (publicPages.includes(request.nextUrl.pathname)) {
     return NextResponse.next();
   }
 
   // These handlers authenticate with their own cookie-aware Supabase client.
   // Avoid a second Auth request before every chat read or send.
-  if (/^\/api\/chats(?:\/[^/]+)?\/?$/.test(request.nextUrl.pathname)) {
+  if (/^\/api\/chats(?:\/[^/]+)?\/?$/.test(request.nextUrl.pathname) ||
+      /^\/api\/notifications\/(?:messages|counts)\/?$/.test(request.nextUrl.pathname)) {
     return NextResponse.next();
   }
 
