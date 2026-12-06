@@ -25,6 +25,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // These handlers authenticate with their own cookie-aware Supabase client.
+  // Avoid a second Auth request before every chat read or send.
+  if (/^\/api\/chats(?:\/[^/]+)?\/?$/.test(request.nextUrl.pathname)) {
+    return NextResponse.next();
+  }
+
   const { supabaseResponse, user } = await updateSession(request);
   const { pathname } = request.nextUrl;
 

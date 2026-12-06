@@ -1,9 +1,12 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
+import type { RealtimeChannel } from '@supabase/supabase-js';
+import { CHAT_INBOX_REFRESH, mergeMessages } from '@/lib/chat/messages';
+import type { PublicProfile } from '@/lib/supabase/types';
 import { Button } from '@/components/ui/button';
 import { BlockModal } from '@/components/safety/block-modal';
 import { ReportModal } from '@/components/safety/report-modal';
@@ -59,21 +62,35 @@ interface MessageItem {
   delivered_at?: string | null;
   read_at?: string | null;
   created_at: string;
+  updated_at?: string;
+  deleted_by_users?: string[] | null;
 }
+
+type PendingMessage = MessageItem & { status: 'sending' | 'failed' };
 
 export default function ChatDetailPage() {
   const params = useParams();
   const chatId = params.id as string;
+  return <ChatConversation key={chatId} chatId={chatId} />;
+}
+
+function ChatConversation({ chatId }: { chatId: string }) {
   const router = useRouter();
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const { startCall } = useCall();
 
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [otherUser, setOtherUser] = useState<any>(null);
+  const [otherUser, setOtherUser] = useState<(PublicProfile & { age?: number }) | null>(null);
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [reactions, setReactions] = useState<ReactionItem[]>([]);
   const [activeReactionMsgId, setActiveReactionMsgId] = useState<string | null>(null);
-  const [readReceiptsVisible, setReadReceiptsVisible] = useState(true);
+  const [pendingMessages, setPendingMessages] = useState<PendingMessage[]>([]);
+  const sendInFlight = useRef(false);
+  const channelRef = useRef<RealtimeChannel | null>(null);
+  const realtimeReady = useRef(false);
+  const lastTypingAt = useRef(-Infinity);
+  const clearedAt = useRef(0);
+  const clearRevision = useRef(0);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -94,176 +111,213 @@ export default function ChatDetailPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }
 
-  // Load chat & messages
-  async function loadChat() {
-    try {
-      const res = await fetch(`/api/chats/${chatId}`);
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'Failed to open conversation');
-        router.push('/dashboard/chat');
+  useEffect(() => {
+    const controller = new AbortController();
+    let channel: RealtimeChannel | undefined;
+    let sessionUserId: string | undefined;
+    let readReceipts = false;
+    let refreshing = false;
+    let refreshAgain = false;
+    let opened = false;
+
+    async function refresh() {
+      if (controller.signal.aborted) return;
+      if (refreshing) {
+        refreshAgain = true;
         return;
       }
-      setOtherUser(data.otherUser);
-      setMessages(data.messages || []);
-      setReactions(data.reactions || []);
-      setTimeout(scrollToBottom, 100);
-    } catch {
-      toast.error('An error occurred loading conversation');
-    } finally {
-      setLoading(false);
-    }
-  }
+      refreshing = true;
+      const revision = clearRevision.current;
+      try {
+        const res = await fetch(`/api/chats/${chatId}`, {
+          cache: 'no-store', signal: controller.signal,
+        });
+        const data = await res.json();
+        if (controller.signal.aborted || revision !== clearRevision.current) return;
+        if (!res.ok) {
+          if (!opened || [401, 403, 404].includes(res.status)) {
+            toast.error(data.error || 'Failed to open conversation');
+            router.replace(res.status === 401 ? '/auth/login' : '/dashboard/chat');
+          }
+          return;
+        }
 
-  useEffect(() => {
-    async function init() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        router.push('/auth/login');
-        return;
-      }
-      setCurrentUserId(user.id);
-      const { data: myProfile } = await supabase
-        .from('profiles')
-        .select('read_receipts_visible')
-        .eq('id', user.id)
-        .maybeSingle();
-      if (typeof myProfile?.read_receipts_visible === 'boolean') {
-        setReadReceiptsVisible(myProfile.read_receipts_visible);
-      }
-      loadChat();
-    }
-    init();
-  }, [chatId]);
-
-  // Supabase Realtime Subscription
-  useEffect(() => {
-    if (!chatId || !currentUserId) return;
-
-    const channel = supabase.channel(`chat_${chatId}`, {
-      config: { broadcast: { self: false } },
-    });
-
-    channel
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'messages',
-          filter: `chat_id=eq.${chatId}`,
-        },
-        (payload) => {
-          if (payload.eventType === 'INSERT') {
-            const newMsg = payload.new as MessageItem;
-            setMessages((prev) => {
-              if (prev.some((m) => m.id === newMsg.id)) return prev;
-              return [...prev, newMsg];
-            });
-            setTimeout(scrollToBottom, 50);
-
-            if (newMsg.sender_id !== currentUserId && readReceiptsVisible) {
-              supabase
-                .from('messages')
-                .update({ read_at: new Date().toISOString() })
-                .eq('id', newMsg.id);
-            }
-          } else if (payload.eventType === 'UPDATE') {
-            const updated = payload.new as MessageItem;
-            setMessages((prev) =>
-              prev.map((m) => (m.id === updated.id ? updated : m))
-            );
+        const userId: string = data.currentUserId;
+        sessionUserId = userId;
+        const firstOpen = !opened;
+        opened = true;
+        readReceipts = data.readReceiptsVisible === true;
+        const cutoff = Date.parse(data.chat.participant_1 === userId
+          ? data.chat.cleared_at_p1 : data.chat.cleared_at_p2);
+        if (Number.isFinite(cutoff)) clearedAt.current = Math.max(clearedAt.current, cutoff);
+        const history: MessageItem[] = data.messages ?? [];
+        setCurrentUserId(userId);
+        setOtherUser(data.otherUser);
+        setMessages((previous) => mergeMessages(previous, history)
+          .filter((message) => Date.parse(message.created_at) > clearedAt.current));
+        if (firstOpen) {
+          setReactions(data.reactions ?? []);
+          requestAnimationFrame(scrollToBottom);
+        }
+        if (!channel) subscribe(userId);
+        if (history.some((message) => message.sender_id !== userId && !message.read_at) && readReceipts) {
+          // The server queues the receipts; the resulting events refresh the inbox.
+          requestAnimationFrame(scrollToBottom);
+        }
+      } catch {
+        if (!opened && !controller.signal.aborted) toast.error('Could not load conversation');
+      } finally {
+        refreshing = false;
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          if (refreshAgain) {
+            refreshAgain = false;
+            void refresh();
           }
         }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'message_reactions',
-        },
-        (payload) => {
-          if (payload.eventType === 'INSERT') {
-            const nextReaction = payload.new as ReactionItem;
-            setReactions((prev) => {
-              if (prev.some((r) => r.id === nextReaction.id)) return prev;
-              return [...prev, nextReaction];
-            });
-          } else if (payload.eventType === 'DELETE') {
-            const removed = payload.old as Partial<ReactionItem>;
-            if (removed.id) {
-              setReactions((prev) => prev.filter((r) => r.id !== removed.id));
-            }
+      }
+    }
+
+    function subscribe(userId: string) {
+      channel = supabase.channel(`chat_${chatId}`, {
+        config: { broadcast: { self: false } },
+      });
+      channelRef.current = channel;
+      channel
+        .on('postgres_changes', {
+          event: '*', schema: 'public', table: 'messages', filter: `chat_id=eq.${chatId}`,
+        }, (payload) => {
+          if (controller.signal.aborted || payload.eventType === 'DELETE') return;
+          const message = payload.new as MessageItem;
+          if (Date.parse(message.created_at) <= clearedAt.current ||
+              message.deleted_by_users?.includes(userId)) {
+            setMessages((previous) => previous.filter((item) => item.id !== message.id));
+            return;
           }
-        }
-      )
-      .on('broadcast', { event: 'typing' }, (payload) => {
-        if (payload.payload?.userId !== currentUserId) {
+          setMessages((previous) => mergeMessages(previous, [message]));
+          if (payload.eventType !== 'INSERT') return;
+          requestAnimationFrame(scrollToBottom);
+          if (message.sender_id !== userId && readReceipts && document.visibilityState === 'visible') {
+            // Supabase query builders only run when awaited or chained.
+            void supabase.from('messages').update({ read_at: new Date().toISOString() })
+              .eq('id', message.id).is('read_at', null).then(({ error }) => {
+                if (error) console.error('Chat read receipt error:', error);
+              });
+          }
+        })
+        .on('postgres_changes', {
+          event: '*', schema: 'public', table: 'message_reactions',
+        }, (payload) => {
+          if (controller.signal.aborted) return;
+          if (payload.eventType === 'INSERT') {
+            const reaction = payload.new as ReactionItem;
+            setReactions((previous) => previous.some((item) => item.id === reaction.id)
+              ? previous : [...previous, reaction]);
+          } else if (payload.eventType === 'DELETE' && payload.old.id) {
+            setReactions((previous) => previous.filter((item) => item.id !== payload.old.id));
+          }
+        })
+        .on('broadcast', { event: 'typing' }, ({ payload }) => {
+          if (controller.signal.aborted || !payload?.userId || payload.userId === userId) return;
           setIsOtherTyping(true);
           if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-          typingTimeoutRef.current = setTimeout(() => {
-            setIsOtherTyping(false);
-          }, 2500);
-        }
-      })
-      .subscribe();
+          typingTimeoutRef.current = setTimeout(() => setIsOtherTyping(false), 2500);
+        })
+        .subscribe((status) => {
+          if (controller.signal.aborted) return;
+          realtimeReady.current = status === 'SUBSCRIBED';
+          if (realtimeReady.current) void refresh(); // Catch up on joins and reconnects.
+        });
+    }
 
+    const refreshVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    void refresh();
+    window.addEventListener('online', refreshVisible);
+    document.addEventListener('visibilitychange', refreshVisible);
+    const fallback = setInterval(() => {
+      if (!realtimeReady.current && sessionUserId && navigator.onLine) refreshVisible();
+    }, 5000);
     return () => {
-      supabase.removeChannel(channel);
+      controller.abort();
+      clearInterval(fallback);
+      window.removeEventListener('online', refreshVisible);
+      document.removeEventListener('visibilitychange', refreshVisible);
+      channelRef.current = null;
+      realtimeReady.current = false;
+      if (channel) void supabase.removeChannel(channel);
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     };
-  }, [chatId, currentUserId, readReceiptsVisible, supabase]);
+  }, [chatId, router, supabase]);
 
-  // Broadcast typing
-  function handleTyping(val: string) {
-    setText(val);
-    if (!chatId || !currentUserId) return;
-    const channel = supabase.channel(`chat_${chatId}`);
-    channel.send({
-      type: 'broadcast',
-      event: 'typing',
-      payload: { userId: currentUserId },
+  function handleTyping(value: string) {
+    setText(value);
+    const now = performance.now();
+    if (!value.trim() || !currentUserId || !realtimeReady.current ||
+        !channelRef.current || now - lastTypingAt.current < 1000) return;
+    lastTypingAt.current = now;
+    void channelRef.current.send({
+      type: 'broadcast', event: 'typing', payload: { userId: currentUserId },
     });
   }
 
-  // Send message
-  async function handleSend(e: React.FormEvent) {
-    e.preventDefault();
-    if (!text.trim() || sending) return;
-
-    const messageText = text.trim();
-    setText('');
+  async function submitMessage(message: PendingMessage) {
+    if (sendInFlight.current) return;
+    sendInFlight.current = true;
     setSending(true);
-
+    setPendingMessages((previous) => [
+      ...previous.filter((item) => item.id !== message.id), { ...message, status: 'sending' },
+    ]);
+    requestAnimationFrame(scrollToBottom);
     try {
       const res = await fetch(`/api/chats/${chatId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: messageText }),
+        body: JSON.stringify({ id: message.id, content: message.content }),
       });
-
       const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'Failed to send message');
-        setText(messageText);
-        return;
+      if (!res.ok) throw new Error(data.error || 'Failed to send message');
+      if (Date.parse(data.message.created_at) > clearedAt.current) {
+        setMessages((previous) => mergeMessages(previous, [data.message]));
       }
-
-      setMessages((prev) => {
-        if (prev.some((m) => m.id === data.message.id)) return prev;
-        return [...prev, data.message];
-      });
-      setTimeout(scrollToBottom, 50);
-    } catch {
-      toast.error('Network failure sending message');
-      setText(messageText);
+      setPendingMessages((previous) => previous.filter((item) => item.id !== message.id));
+      window.dispatchEvent(new Event(CHAT_INBOX_REFRESH));
+    } catch (error) {
+      setPendingMessages((previous) => previous.map((item) => item.id === message.id
+        ? { ...item, status: 'failed' } : item));
+      toast.error(error instanceof Error ? error.message : 'Failed to send message');
     } finally {
+      sendInFlight.current = false;
       setSending(false);
     }
   }
+
+  function handleSend(event: React.FormEvent) {
+    event.preventDefault();
+    const content = text.trim();
+    if (!content || !currentUserId || sendInFlight.current) return;
+    setText('');
+    void submitMessage({
+      id: crypto.randomUUID(), chat_id: chatId, sender_id: currentUserId,
+      content, created_at: new Date().toISOString(), is_deleted: false, status: 'sending',
+    });
+  }
+
+  const visibleMessages = useMemo(() => {
+    const saved = new Set(messages.map((message) => message.id));
+    return [...messages, ...pendingMessages.filter((message) => !saved.has(message.id))];
+  }, [messages, pendingMessages]);
+
+  const reactionsByMessage = useMemo(() => {
+    const grouped = new Map<string, ReactionItem[]>();
+    for (const reaction of reactions) {
+      const existing = grouped.get(reaction.message_id);
+      if (existing) existing.push(reaction);
+      else grouped.set(reaction.message_id, [reaction]);
+    }
+    return grouped;
+  }, [reactions]);
 
   // Delete message
   async function handleDeleteMessage(msgId: string) {
@@ -280,6 +334,7 @@ export default function ChatDetailPage() {
             : m
         )
       );
+      window.dispatchEvent(new Event(CHAT_INBOX_REFRESH));
       toast.success('Message deleted');
     } catch {
       toast.error('An error occurred');
@@ -319,7 +374,12 @@ export default function ChatDetailPage() {
         toast.error('Failed to clear channel');
         return;
       }
-      setMessages([]);
+      const { clearedAt: serverCutoff } = await res.json();
+      clearedAt.current = Date.parse(serverCutoff);
+      clearRevision.current += 1;
+      setMessages((previous) => previous.filter((item) => Date.parse(item.created_at) > clearedAt.current));
+      setPendingMessages([]);
+      window.dispatchEvent(new Event(CHAT_INBOX_REFRESH));
       toast.success('Channel cleared for your view');
     } catch {
       toast.error('Something went wrong');
@@ -501,7 +561,7 @@ export default function ChatDetailPage() {
           </div>
 
           {/* Conversation starter */}
-          {messages.length === 0 && otherUser?.interests && otherUser.interests.length > 0 && (
+          {visibleMessages.length === 0 && otherUser?.interests && otherUser.interests.length > 0 && (
             <div className="max-w-md mx-auto my-3 p-3.5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-xs">
               <div className="flex items-center justify-between text-xs font-semibold text-[var(--color-text)] mb-1.5">
                 <span className="flex items-center gap-1.5">
@@ -527,12 +587,13 @@ export default function ChatDetailPage() {
           )}
 
           {/* Messages Feed */}
-          {messages.length === 0 ? (
+          {visibleMessages.length === 0 ? (
             <div className="text-center py-16 text-[var(--color-muted)] font-sans">
               <p className="text-xs normal-case tracking-normal">You're connected. Say hello.</p>
             </div>
           ) : (
-            messages.map((m) => {
+            visibleMessages.map((m) => {
+              const pending = 'status' in m ? m as PendingMessage : null;
               const isMe = m.sender_id === currentUserId;
               const timeStr = new Date(m.created_at).toLocaleTimeString([], {
                 hour: '2-digit',
@@ -582,7 +643,9 @@ export default function ChatDetailPage() {
                           <span>{timeStr}</span>
                           {!m.is_deleted && (
                             <span>
-                              {m.read_at ? (
+                               {pending ? (
+                                <span role="status">{pending.status === 'failed' ? 'Not sent' : 'Sending…'}</span>
+                              ) : m.read_at ? (
                                 <CheckCheck className="h-3.5 w-3.5 text-emerald-400 inline" />
                               ) : m.delivered_at ? (
                                 <CheckCheck className="h-3.5 w-3.5 inline" />
@@ -592,7 +655,12 @@ export default function ChatDetailPage() {
                             </span>
                           )}
 
-                          {!m.is_deleted && (
+                          {pending?.status === 'failed' && (
+                            <button type="button" disabled={sending} onClick={() => void submitMessage(pending)}>
+                              Retry
+                            </button>
+                          )}
+                          {!m.is_deleted && !pending && (
                             <button
                               type="button"
                               onClick={() => handleDeleteMessage(m.id)}
@@ -608,8 +676,8 @@ export default function ChatDetailPage() {
                     </div>
 
                     {/* Reaction pills & quick picker */}
-                    {!m.is_deleted && (() => {
-                      const msgReactions = reactions.filter((r) => r.message_id === m.id);
+                    {!m.is_deleted && !pending && (() => {
+                      const msgReactions = reactionsByMessage.get(m.id) ?? [];
                       const grouped = msgReactions.reduce<Record<string, { count: number; mine: boolean }>>(
                         (acc, r) => {
                           if (!acc[r.emoji]) acc[r.emoji] = { count: 0, mine: false };
@@ -695,7 +763,6 @@ export default function ChatDetailPage() {
               onChange={(e) => handleTyping(e.target.value)}
               placeholder="Write a message"
               className="flex-1 bg-transparent border-0 text-xs font-sans focus:outline-none placeholder:text-[var(--color-muted)] text-[var(--color-text)]"
-              disabled={sending}
             />
 
             <button
@@ -709,7 +776,7 @@ export default function ChatDetailPage() {
 
             <button
               type="submit"
-              disabled={!text.trim() || sending}
+              disabled={!text.trim() || !currentUserId || sending}
               className="w-8 h-8 rounded-full bg-black text-white dark:bg-white dark:text-black flex items-center justify-center disabled:opacity-30 hover:scale-105 active:scale-95 transition-transform shrink-0 shadow-xs"
               title="Send message"
             >

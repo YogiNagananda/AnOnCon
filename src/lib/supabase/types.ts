@@ -761,7 +761,7 @@ export interface Database {
       };
     };
     Functions: {
-      [_ in never]: never;
+      is_blocked: { Args: { user1: string; user2: string }; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;

@@ -1,7 +1,10 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
+import type { RealtimeChannel } from '@supabase/supabase-js';
+import { createClient } from '@/lib/supabase/client';
+import { CHAT_INBOX_REFRESH } from '@/lib/chat/messages';
 import Link from 'next/link';
 import {
   Search,
@@ -46,7 +49,7 @@ interface ChatItem {
 
 export default function ChatLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
+  const supabase = useMemo(() => createClient(), []);
   const [chats, setChats] = useState<ChatItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -54,25 +57,76 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
 
   const isDetailPage = pathname.startsWith('/dashboard/chat/') && pathname !== '/dashboard/chat';
 
-  async function loadChats() {
-    try {
-      const res = await fetch('/api/chats');
-      const data = await res.json();
-      if (res.ok) {
-        setChats(data.chats || []);
-      }
-    } catch {
-      // silent
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    loadChats();
-    const interval = setInterval(loadChats, 8000);
-    return () => clearInterval(interval);
-  }, []);
+    const controller = new AbortController();
+    let inFlight = false;
+    let queued = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let channel: RealtimeChannel | undefined;
+
+    async function loadChats() {
+      if (controller.signal.aborted) return;
+      if (inFlight) {
+        queued = true;
+        return;
+      }
+      inFlight = true;
+      try {
+        const res = await fetch('/api/chats', { cache: 'no-store', signal: controller.signal });
+        if (!res.ok || controller.signal.aborted) return;
+        const data = await res.json();
+        if (controller.signal.aborted) return;
+        setChats(data.chats ?? []);
+        if (!channel && data.currentUserId) {
+          const userId: string = data.currentUserId;
+          channel = supabase.channel(`chat-inbox-${userId}`)
+            .on('postgres_changes', {
+              event: '*', schema: 'public', table: 'chats', filter: `participant_1=eq.${userId}`,
+            }, scheduleRefresh)
+            .on('postgres_changes', {
+              event: '*', schema: 'public', table: 'chats', filter: `participant_2=eq.${userId}`,
+            }, scheduleRefresh)
+            .subscribe((status) => {
+              if (status === 'SUBSCRIBED') scheduleRefresh();
+            });
+        }
+      } catch {
+        // Keep the previous list during a transient network failure.
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          inFlight = false;
+          if (queued) {
+            queued = false;
+            scheduleRefresh();
+          }
+        }
+      }
+    }
+
+    function scheduleRefresh() {
+      if (controller.signal.aborted || timer || document.visibilityState !== 'visible') return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        void loadChats();
+      }, 100);
+    }
+
+    void loadChats();
+    const fallback = setInterval(scheduleRefresh, 30000);
+    window.addEventListener(CHAT_INBOX_REFRESH, scheduleRefresh);
+    window.addEventListener('online', scheduleRefresh);
+    document.addEventListener('visibilitychange', scheduleRefresh);
+    return () => {
+      controller.abort();
+      clearInterval(fallback);
+      if (timer) clearTimeout(timer);
+      window.removeEventListener(CHAT_INBOX_REFRESH, scheduleRefresh);
+      window.removeEventListener('online', scheduleRefresh);
+      document.removeEventListener('visibilitychange', scheduleRefresh);
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [supabase]);
 
   const filteredChats = useMemo(() => {
     return chats.filter((c) => {

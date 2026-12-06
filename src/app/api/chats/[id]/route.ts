@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { filterMessageContent } from '@/lib/safety/messageFilter';
 import { checkRateLimit } from '@/lib/security/rateLimit';
@@ -32,22 +32,15 @@ export async function GET(
     const otherUserId = chat.participant_1 === user.id ? chat.participant_2 : chat.participant_1;
 
     // 2. Check blocks
-    const { data: blocks } = await supabase
-      .from('blocks')
-      .select('id')
-      .or(`and(blocker_id.eq.${user.id},blocked_id.eq.${otherUserId}),and(blocker_id.eq.${otherUserId},blocked_id.eq.${user.id})`)
-      .limit(1);
+    const { data: blocked, error: blockError } = await supabase.rpc('is_blocked', {
+      user1: user.id,
+      user2: otherUserId,
+    });
+    if (blockError) return NextResponse.json({ error: 'Failed to check chat access' }, { status: 500 });
 
-    if (blocks && blocks.length > 0) {
+    if (blocked) {
       return NextResponse.json({ error: 'This conversation has been closed' }, { status: 403 });
     }
-
-    // 3. Fetch other user profile
-    const { data: otherUser } = await supabase
-      .from('public_profiles')
-      .select('*')
-      .eq('id', otherUserId)
-      .single();
 
     // 4. Fetch messages (filtering out cleared_at and user's deleted_by_users)
     const isP1 = chat.participant_1 === user.id;
@@ -63,7 +56,13 @@ export async function GET(
       msgQuery = msgQuery.gt('created_at', clearedAt);
     }
 
-    const { data: messages, error: msgError } = await msgQuery;
+    const [{ data: messages, error: msgError }, { data: otherUser }, { data: myProfile }] = await Promise.all([
+      msgQuery,
+      supabase.from('public_profiles').select('*').eq('id', otherUserId).single(),
+      supabase.from('profiles').select('read_receipts_visible').eq('id', user.id).maybeSingle(),
+    ]);
+
+    const readReceiptsVisible = myProfile?.read_receipts_visible === true;
 
     if (msgError) {
       return NextResponse.json({ error: 'Failed to load messages' }, { status: 500 });
@@ -79,19 +78,15 @@ export async function GET(
       .filter((m) => m.sender_id === otherUserId && !m.read_at)
       .map((m) => m.id);
 
-    if (unreadMessageIds.length > 0) {
-      const { data: myProfile } = await supabase
-        .from('profiles')
-        .select('read_receipts_visible')
-        .eq('id', user.id)
-        .maybeSingle();
-
-      if (myProfile?.read_receipts_visible !== false) {
-        await supabase
+    if (unreadMessageIds.length > 0 && readReceiptsVisible) {
+      after(async () => {
+        const { error } = await supabase
           .from('messages')
           .update({ read_at: new Date().toISOString() })
-          .in('id', unreadMessageIds);
-      }
+          .in('id', unreadMessageIds)
+          .is('read_at', null);
+        if (error) console.error('Chat read receipt error:', error);
+      });
     }
 
     // 6. Fetch message reactions (resilient if migration 00009 not yet applied)
@@ -110,6 +105,8 @@ export async function GET(
 
     return NextResponse.json({
       chat,
+      currentUserId: user.id,
+      readReceiptsVisible,
       otherUser,
       messages: filteredMessages,
       reactions,
@@ -138,10 +135,15 @@ export async function POST(
       );
     }
 
-    const body = await request.json();
-    const { content } = body;
+    const body = await request.json().catch(() => null);
+    const content = typeof body?.content === 'string' ? body.content.trim() : '';
+    const messageId = body?.id;
+    if (messageId !== undefined && (typeof messageId !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(messageId))) {
+      return NextResponse.json({ error: 'Invalid message ID' }, { status: 400 });
+    }
 
-    if (!content || !content.trim()) {
+    if (!content) {
       return NextResponse.json({ error: 'Message content cannot be empty' }, { status: 400 });
     }
 
@@ -164,13 +166,13 @@ export async function POST(
     const otherUserId = chat.participant_1 === user.id ? chat.participant_2 : chat.participant_1;
 
     // Check block
-    const { data: blocks } = await supabase
-      .from('blocks')
-      .select('id')
-      .or(`and(blocker_id.eq.${user.id},blocked_id.eq.${otherUserId}),and(blocker_id.eq.${otherUserId},blocked_id.eq.${user.id})`)
-      .limit(1);
+    const { data: blocked, error: blockError } = await supabase.rpc('is_blocked', {
+      user1: user.id,
+      user2: otherUserId,
+    });
+    if (blockError) return NextResponse.json({ error: 'Failed to check chat access' }, { status: 500 });
 
-    if (blocks && blocks.length > 0) {
+    if (blocked) {
       return NextResponse.json({ error: 'Cannot send message to this user' }, { status: 403 });
     }
 
@@ -188,21 +190,35 @@ export async function POST(
     const { data: message, error: insertError } = await supabase
       .from('messages')
       .insert({
+        ...(messageId ? { id: messageId } : {}),
         chat_id: chatId,
         sender_id: user.id,
-        content: content.trim(),
+        content,
         delivered_at: new Date().toISOString(),
       })
       .select()
       .single();
+
+    if (insertError?.code === '23505' && messageId) {
+      const { data: existing } = await supabase.from('messages').select('*')
+        .eq('id', messageId).eq('chat_id', chatId).eq('sender_id', user.id).maybeSingle();
+      if (existing && existing.content === content && !existing.is_deleted) {
+        return NextResponse.json({ success: true, message: existing });
+      }
+      return NextResponse.json({ error: 'Message ID already used' }, { status: 409 });
+    }
 
     if (insertError) {
       console.error('Insert message error:', insertError);
       return NextResponse.json({ error: 'Failed to send message' }, { status: 500 });
     }
 
-    // Update chat updated_at
-    await supabase.from('chats').update({ updated_at: new Date().toISOString() }).eq('id', chatId);
+    // The approved message is committed; inbox bookkeeping must not delay the response.
+    after(async () => {
+      const { error } = await supabase.from('chats')
+        .update({ updated_at: new Date().toISOString() }).eq('id', chatId);
+      if (error) console.error('Chat inbox timestamp error:', error);
+    });
 
     return NextResponse.json({ success: true, message }, { status: 201 });
   } catch (err) {

@@ -26,9 +26,10 @@ export async function POST(
     }
 
     const isP1 = chat.participant_1 === user.id;
+    const clearedAt = new Date().toISOString();
     const updatePayload = isP1
-      ? { cleared_at_p1: new Date().toISOString() }
-      : { cleared_at_p2: new Date().toISOString() };
+      ? { cleared_at_p1: clearedAt }
+      : { cleared_at_p2: clearedAt };
 
     const { error: updateError } = await supabase
       .from('chats')
@@ -39,7 +40,7 @@ export async function POST(
       return NextResponse.json({ error: 'Failed to clear chat' }, { status: 500 });
     }
 
-    return NextResponse.json({ success: true, message: 'Chat cleared for you' });
+    return NextResponse.json({ success: true, clearedAt, message: 'Chat cleared for you' });
   } catch (err) {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

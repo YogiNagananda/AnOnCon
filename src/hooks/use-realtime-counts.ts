@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { CHAT_INBOX_REFRESH } from '@/lib/chat/messages';
 
 export interface UnreadCounts {
   pendingRequests: number;
@@ -49,6 +50,11 @@ export function useRealtimeCounts(userId: string | null) {
 
     fetchCounts();
 
+    const onMessageChange = () => {
+      scheduleRefresh();
+      window.dispatchEvent(new Event(CHAT_INBOX_REFRESH));
+    };
+
     const channel = supabase
       .channel(`realtime_counts_${userId}`)
       .on(
@@ -68,7 +74,7 @@ export function useRealtimeCounts(userId: string | null) {
           schema: 'public',
           table: 'messages',
         },
-        scheduleRefresh
+        onMessageChange
       )
       .on(
         'postgres_changes',
@@ -77,7 +83,7 @@ export function useRealtimeCounts(userId: string | null) {
           schema: 'public',
           table: 'messages',
         },
-        scheduleRefresh
+        onMessageChange
       )
       .subscribe();
 
