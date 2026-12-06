@@ -28,7 +28,7 @@ export async function proxy(request: NextRequest) {
   // These handlers authenticate with their own cookie-aware Supabase client.
   // Avoid a second Auth request before every chat read or send.
   if (/^\/api\/chats(?:\/[^/]+)?\/?$/.test(request.nextUrl.pathname) ||
-      /^\/api\/notifications\/(?:messages|counts)\/?$/.test(request.nextUrl.pathname)) {
+      /^\/api\/notifications\/(?:incoming|counts)\/?$/.test(request.nextUrl.pathname)) {
     return NextResponse.next();
   }
 

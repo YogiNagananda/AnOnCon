@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
-import { CHAT_INBOX_REFRESH, CHAT_INCOMING_FALLBACK, recentSignalStart } from '@/lib/chat/messages';
-import type { IncomingMessage } from '@/lib/chat/messages';
+import { CHAT_INBOX_REFRESH, CHAT_INCOMING_FALLBACK, CONNECTION_REQUESTS_REFRESH, recentSignalStart } from '@/lib/chat/messages';
+import type { IncomingMessage, IncomingRequest } from '@/lib/chat/messages';
 import { showBrowserAlert } from '@/lib/chat/browser-alerts';
 
 export interface UnreadCounts {
@@ -78,22 +78,47 @@ export function useRealtimeCounts(userId: string | null) {
       }
     }
 
+    function refreshRequests() {
+      window.dispatchEvent(new Event(CONNECTION_REQUESTS_REFRESH));
+      scheduleRefresh(false);
+    }
+
+    function notifyRequest(request: IncomingRequest) {
+      if (!remember(seen, `request:${request.id}`)) return;
+      const href = '/dashboard/discover?tab=requests';
+      if (document.visibilityState === 'visible') {
+        if (window.location.pathname === '/dashboard/discover' &&
+            new URLSearchParams(window.location.search).get('tab') === 'requests') return;
+        toast('New connection request', {
+          id: `incoming-request:${request.id}`,
+          action: { label: 'View requests', onClick: () => window.location.assign(href) },
+        });
+      } else {
+        void showBrowserAlert(userId!, `request-${request.id}`, href, 'You received a connection request.').catch(() => {});
+      }
+    }
+
     async function poll() {
       if (controller.signal.aborted || checking || !navigator.onLine || authExpired) return;
       checking = true;
       try {
         const suffix = since ? `?since=${encodeURIComponent(recentSignalStart(since))}` : '';
-        const res = await fetch(`/api/notifications/messages${suffix}`, {
+        const res = await fetch(`/api/notifications/incoming${suffix}`, {
           cache: 'no-store', signal: controller.signal,
         });
         if (res.status === 401) authExpired = true;
         if (!res.ok) return;
-        const data = await res.json() as { checkedAt: string; messages: IncomingMessage[] };
+        const data = await res.json() as { checkedAt: string; messages: IncomingMessage[]; requests: IncomingRequest[] };
         if (controller.signal.aborted) return;
         since = data.checkedAt;
         startedAt ??= since;
         const cutoff = Date.parse(startedAt);
         const incoming = data.messages.filter((message) => remember(signaled, message.id));
+        const requests = data.requests.filter((request) => remember(signaled, `request:${request.id}`));
+        if (requests.length) {
+          refreshRequests();
+          requests.filter((request) => Date.parse(request.created_at) >= cutoff).forEach(notifyRequest);
+        }
         if (incoming.length) {
           window.dispatchEvent(new CustomEvent(CHAT_INCOMING_FALLBACK, { detail: incoming }));
           scheduleRefresh();
@@ -118,8 +143,19 @@ export function useRealtimeCounts(userId: string | null) {
     void tick();
     const channel = supabase.channel(`realtime_counts_${userId}`)
       .on('postgres_changes', {
-        event: '*', schema: 'public', table: 'connection_requests', filter: `receiver_id=eq.${userId}`,
-      }, () => scheduleRefresh(false))
+        event: 'INSERT', schema: 'public', table: 'connection_requests', filter: `receiver_id=eq.${userId}`,
+      }, ({ new: row }) => {
+        if (controller.signal.aborted) return;
+        refreshRequests();
+        if (row.receiver_id === userId && row.sender_id !== userId && row.status === 'pending') {
+          notifyRequest(row as IncomingRequest);
+        }
+      })
+      .on('postgres_changes', {
+        event: 'UPDATE', schema: 'public', table: 'connection_requests', filter: `receiver_id=eq.${userId}`,
+      }, () => {
+        if (!controller.signal.aborted) refreshRequests();
+      })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: row }) => {
         if (controller.signal.aborted) return;
         scheduleRefresh();

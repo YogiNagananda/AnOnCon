@@ -21,13 +21,13 @@ export async function setBrowserAlerts(userId: string, enabled: boolean) {
   return true;
 }
 
-export async function showBrowserAlert(userId: string, messageId: string, href: string) {
+export async function showBrowserAlert(userId: string, eventId: string, href: string, body = 'You received a new message.') {
   if (!browserAlertsEnabled(userId)) return;
   const worker = await navigator.serviceWorker.getRegistration('/');
   if (!worker?.active) return;
   await worker.showNotification('Anon Connect', {
-    body: 'You received a new message.',
-    tag: `anon-message-${messageId}`,
+    body,
+    tag: `anon-alert-${eventId}`,
     data: { href },
   });
 }

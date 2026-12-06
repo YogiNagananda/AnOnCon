@@ -372,7 +372,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         <div className="flex items-center justify-around py-1.5">
           {[
             { href: '/dashboard', icon: Home, label: 'Feed' },
-            { href: '/dashboard/discover', icon: Search, label: 'Discover' },
+            { href: '/dashboard/discover', icon: Search, label: 'Discover', badgeKey: 'pendingRequests' as const },
             { href: '/dashboard/nearby', icon: Compass, label: 'Nearby' },
             { href: '/dashboard/groups', icon: Users, label: 'Groups' },
             { href: '/dashboard/chat', icon: MessageCircle, label: 'Messages', badgeKey: 'unreadMessages' as const },
@@ -385,7 +385,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                     href={item.href}
-                    aria-current={isActive ? "page" : undefined}
+                aria-current={isActive ? "page" : undefined}
+                aria-label={badgeCount > 0 ? `${item.label}, ${badgeCount} ${item.badgeKey === 'pendingRequests' ? 'pending requests' : 'unread messages'}` : undefined}
                 className={`relative flex flex-col items-center gap-0.5 py-1 px-2.5 rounded transition-colors ${
                   isActive
                     ? 'text-[var(--color-primary)] font-medium'

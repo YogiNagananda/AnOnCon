@@ -527,8 +527,8 @@ export default function SettingsPage() {
         <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h2 className="font-medium text-[var(--color-text)]">Browser message alerts</h2>
-              <p className="mt-1 text-xs text-[var(--color-muted)]">Show a private alert while Anon Connect is open in another tab. Message text stays hidden.</p>
+              <h2 className="font-medium text-[var(--color-text)]">Browser alerts</h2>
+              <p className="mt-1 text-xs text-[var(--color-muted)]">Show private alerts for messages and connection requests while Anon Connect is open in another tab.</p>
             </div>
             <Button type="button" variant="outline" disabled={settingAlerts} aria-pressed={messageAlerts} onClick={toggleMessageAlerts}>
               {messageAlerts ? 'Turn off' : 'Enable'}

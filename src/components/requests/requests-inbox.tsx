@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Check, X, ArrowDownLeft, ArrowUpRight, MessageSquare, Loader2, Inbox } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { CONNECTION_REQUESTS_REFRESH } from '@/lib/chat/messages';
 
 const AVATARS: Record<string, string> = {
   fox: '??', wolf: '??', cat: '??', panda: '??',
@@ -45,11 +46,13 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  async function loadRequests() {
+  const fetchSequence = useRef(0);
+  const loadRequests = useCallback(async () => {
+    const sequence = ++fetchSequence.current;
     try {
-      const res = await fetch('/api/requests');
+      const res = await fetch('/api/requests', { cache: 'no-store' });
       const data = await res.json();
-      if (res.ok) {
+      if (res.ok && fetchSequence.current === sequence) {
         setIncoming(data.incoming || []);
         setOutgoing(data.outgoing || []);
         const pendingCount = (data.incoming || []).filter((r: RequestItem) => r.status === 'pending').length;
@@ -58,15 +61,20 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
     } catch {
       // silent
     } finally {
-      setLoading(false);
+      if (fetchSequence.current === sequence) setLoading(false);
     }
-  }
+  }, [onCountChange]);
 
   useEffect(() => {
-    loadRequests();
+    void loadRequests();
     const interval = setInterval(loadRequests, 10000);
-    return () => clearInterval(interval);
-  }, []);
+    window.addEventListener(CONNECTION_REQUESTS_REFRESH, loadRequests);
+    return () => {
+      fetchSequence.current += 1;
+      clearInterval(interval);
+      window.removeEventListener(CONNECTION_REQUESTS_REFRESH, loadRequests);
+    };
+  }, [loadRequests]);
 
   async function handleAction(requestId: string, action: 'accept' | 'reject') {
     setActionLoading(requestId);

@@ -21,7 +21,10 @@ export function mergeMessages<T extends VersionedMessage>(existing: T[], incomin
 }
 
 export const CHAT_INBOX_REFRESH = 'anon:chat-inbox-refresh';
+export const CONNECTION_REQUESTS_REFRESH = 'anon:connection-requests-refresh';
 export const CHAT_INCOMING_FALLBACK = 'anon:chat-incoming-fallback';
+
+export type IncomingRequest = { id: string; created_at: string };
 
 export type IncomingMessage = { id: string; chat_id: string; created_at: string; read_at?: string | null };
 
