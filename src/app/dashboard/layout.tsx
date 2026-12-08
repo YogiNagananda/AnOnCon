@@ -44,12 +44,6 @@ const ACCOUNT_ITEMS = [
   { href: '/settings', icon: Settings, label: 'Settings' },
 ];
 
-const AVATARS: Record<string, string> = {
-  fox: '??', wolf: '??', cat: '??', panda: '??',
-  owl: '??', dragon: '??', unicorn: '??', alien: '??',
-  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
-};
-
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -106,59 +100,33 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="app-shell min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] flex flex-col md:flex-row antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
-      {/* Desktop Untitled UI Sidebar */}
       <aside
-        className={`app-sidebar hidden md:flex flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] h-screen sticky top-0 shrink-0 select-none ${
-          isCollapsed ? 'w-[72px]' : 'w-64'
+        className={`app-sidebar sticky top-0 hidden h-dvh shrink-0 select-none flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] md:flex ${
+          isCollapsed ? 'w-[72px]' : 'w-60'
         }`}
       >
-        {/* Window controls / Traffic dots header */}
-        <div className="px-4 pt-3.5 pb-2 flex items-center justify-between">
-          <span className="text-xs text-[var(--color-muted)]">Navigation</span>
+        <header className={`flex gap-2 border-b border-[var(--color-border)] p-3 ${
+          isCollapsed ? 'flex-col-reverse items-center' : 'items-center justify-between'
+        }`}>
+          <Link href="/dashboard" className="inline-flex min-w-0 items-center gap-2.5 rounded-lg" aria-label="Anon Connect home">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--color-primary)] text-[var(--color-primary-foreground)]">
+              <MessageCircle aria-hidden="true" className="h-[18px] w-[18px]" />
+            </span>
+            {!isCollapsed && <span className="truncate text-sm font-semibold tracking-tight">Anon Connect</span>}
+          </Link>
           <button
             type="button"
             onClick={toggleSidebar}
-            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="text-[var(--color-muted)] hover:text-[var(--color-text)] p-1 rounded-md hover:bg-[var(--color-surface-raised)] transition-colors"
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-controls="desktop-navigation"
+            aria-expanded={!isCollapsed}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--color-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]"
           >
-            {isCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
+            {isCollapsed ? <ChevronRight aria-hidden="true" className="h-4 w-4" /> : <ChevronLeft aria-hidden="true" className="h-4 w-4" />}
           </button>
-        </div>
+        </header>
 
-        {/* Brand Squircle & App Info */}
-        <div className={`px-3 py-2 border-b border-[var(--color-border)] ${isCollapsed ? 'flex justify-center' : ''}`}>
-          <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'justify-between'} gap-3`}>
-            <Link
-              href="/dashboard"
-              className="flex items-center gap-3 group"
-              title="Anon Connect"
-            >
-              {/* Modern geometric squircle logo */}
-              <div className="w-10 h-10 rounded-xl bg-black text-white dark:bg-white dark:text-black flex items-center justify-center font-medium text-sm shadow-sm shrink-0 transition-transform">
-                <MessageCircle className="w-5 h-5" strokeWidth={2.2} />
-              </div>
-
-              {!isCollapsed && (
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <p className="text-sm font-medium tracking-tight text-[var(--color-text)] truncate">
-                      Anon Connect
-                    </p>
-                  </div>
-                  <p className="text-xs font-sans text-[var(--color-muted)] truncate flex items-center gap-1">
-                    <span>Campus conversations</span>
-                    <span className="inline-block w-1 h-1 rounded-full bg-emerald-500" />
-                  </p>
-                </div>
-              )}
-            </Link>
-
-
-          </div>
-        </div>
-
-        {/* Navigation list */}
-        <nav className="flex-1 px-3 py-3 overflow-y-auto space-y-4">
+        <nav id="desktop-navigation" aria-label="Main navigation" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
           {/* CORE SECTION */}
           <div>
             {!isCollapsed && (
@@ -173,17 +141,18 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    aria-current={isActive ? "page" : undefined}
+                    aria-current={isActive ? 'page' : undefined}
+                    aria-label={isCollapsed ? item.label : undefined}
                     title={isCollapsed ? item.label : undefined}
                     className={`flex items-center ${
-                      isCollapsed ? 'justify-center w-10 h-10 mx-auto' : 'justify-between px-3 py-2'
+                      isCollapsed ? 'justify-center w-10 h-10 mx-auto' : 'min-h-10 justify-between px-2.5 py-2'
                     } rounded-lg text-sm transition-colors ${
                       isActive
                         ? 'bg-[var(--color-surface-raised)] text-[var(--color-text)] font-semibold shadow-xs'
                         : 'text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]/60'
                     }`}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
                       <item.icon className="h-4 w-4 shrink-0" />
                       {!isCollapsed && <span className="font-medium">{item.label}</span>}
                     </div>
@@ -202,8 +171,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                 </span>
                 <Link
                   href="/dashboard/groups"
-                  className="text-[var(--color-muted)] hover:text-[var(--color-text)] p-0.5 rounded"
-                  title="Create Group"
+                  className="grid h-7 w-7 place-items-center rounded text-[var(--color-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]"
+                  aria-label="Open groups"
                 >
                   <Plus className="h-3 w-3" />
                 </Link>
@@ -218,17 +187,18 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    aria-current={isActive ? "page" : undefined}
+                    aria-current={isActive ? 'page' : undefined}
+                    aria-label={isCollapsed ? item.label : undefined}
                     title={isCollapsed ? item.label : undefined}
                     className={`relative flex items-center ${
-                      isCollapsed ? 'justify-center w-10 h-10 mx-auto' : 'justify-between px-3 py-2'
-                    } rounded-lg text-xs transition-colors ${
+                      isCollapsed ? 'justify-center w-10 h-10 mx-auto' : 'min-h-10 justify-between px-2.5 py-2'
+                    } rounded-lg text-sm transition-colors ${
                       isActive
                         ? 'bg-[var(--color-surface-raised)] text-[var(--color-text)] font-semibold shadow-xs'
                         : 'text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]/60'
                     }`}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
                       <item.icon className="h-4 w-4 shrink-0" />
                       {!isCollapsed && <span className="font-medium">{item.label}</span>}
                     </div>
@@ -262,17 +232,18 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    aria-current={isActive ? "page" : undefined}
+                    aria-current={isActive ? 'page' : undefined}
+                    aria-label={isCollapsed ? item.label : undefined}
                     title={isCollapsed ? item.label : undefined}
                     className={`flex items-center ${
-                      isCollapsed ? 'justify-center w-10 h-10 mx-auto' : 'justify-between px-3 py-2'
-                    } rounded-lg text-xs transition-colors ${
+                      isCollapsed ? 'justify-center w-10 h-10 mx-auto' : 'min-h-10 justify-between px-2.5 py-2'
+                    } rounded-lg text-sm transition-colors ${
                       isActive
                         ? 'bg-[var(--color-surface-raised)] text-[var(--color-text)] font-semibold shadow-xs'
                         : 'text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]/60'
                     }`}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
                       <item.icon className="h-4 w-4 shrink-0" />
                       {!isCollapsed && <span className="font-medium">{item.label}</span>}
                     </div>
@@ -285,10 +256,10 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                   href="/admin"
                   title={isCollapsed ? 'Admin Console' : undefined}
                   className={`flex items-center ${
-                    isCollapsed ? 'justify-center w-10 h-10 mx-auto' : 'justify-between px-3 py-2'
+                    isCollapsed ? 'justify-center w-10 h-10 mx-auto' : 'min-h-10 justify-between px-2.5 py-2'
                   } rounded-lg text-xs text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors`}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2.5">
                     <ShieldAlert className="h-4 w-4 shrink-0 text-red-500" />
                     {!isCollapsed && <span className="font-medium">Admin Console</span>}
                   </div>
@@ -298,26 +269,22 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           </div>
         </nav>
 
-        {/* User Card & Footer */}
+        {/* Profile and sign out */}
         <div className="p-3 border-t border-[var(--color-border)] space-y-2">
           {profile && (
             <div
               className={`flex items-center ${
                 isCollapsed ? 'justify-center' : 'gap-2.5 px-2 py-1.5'
-              } rounded-lg bg-[var(--color-surface-raised)]/70 border border-[var(--color-border)]`}
+              }`}
             >
-              <div className="w-7 h-7 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] flex items-center justify-center text-xs shrink-0 select-none">
-                {AVATARS[profile.avatar_url || ''] || '??'}
-              </div>
+              <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--color-accent-subtle)] text-sm font-semibold text-[var(--color-accent-text)]">
+                {profile.display_name?.trim().charAt(0).toLocaleUpperCase() || <User className="h-4 w-4" />}
+              </span>
 
               {!isCollapsed && (
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold text-[var(--color-text)] truncate">
                     {profile.display_name}
-                  </p>
-                  <p className="text-xs font-sans text-emerald-500 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    <span>Signed in</span>
                   </p>
                 </div>
               )}
@@ -327,13 +294,13 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={handleSignOut}
-            title={isCollapsed ? 'Sign Out' : undefined}
+            aria-label={isCollapsed ? 'Sign out' : undefined}
             className={`flex items-center ${
-              isCollapsed ? 'justify-center w-10 h-8 mx-auto' : 'gap-2 w-full px-2.5 py-1.5'
+              isCollapsed ? 'justify-center w-10 h-9 mx-auto' : 'min-h-9 gap-2 w-full px-2.5 py-1.5'
             } text-xs font-sans text-[var(--color-muted)] hover:text-red-400 hover:bg-red-500/10 rounded-md transition-colors`}
           >
             <LogOut className="h-3.5 w-3.5 shrink-0" />
-            {!isCollapsed && <span>Sign Out</span>}
+            {!isCollapsed && <span>Sign out</span>}
           </button>
         </div>
       </aside>
@@ -342,11 +309,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       <main className="app-content flex-1 pb-20 md:pb-0 overflow-y-auto">
         {/* Mobile header */}
         <header className="md:hidden sticky top-0 z-20 bg-[var(--color-surface)] border-b border-[var(--color-border)]">
-          <div className="flex items-center justify-between px-4 py-2.5">
+          <div className="flex min-h-14 items-center justify-between px-4">
             <Link href="/dashboard" className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-black text-white dark:bg-white dark:text-black flex items-center justify-center font-medium text-xs shadow-xs">
-                <MessageCircle className="w-4 h-4" strokeWidth={2.2} />
-              </div>
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-[var(--color-primary)] text-[var(--color-primary-foreground)]">
+                <MessageCircle aria-hidden="true" className="h-4 w-4" />
+              </span>
               <span className="font-sans text-sm font-medium tracking-tight text-[var(--color-text)]">
                 Anon Connect
               </span>
@@ -355,7 +322,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-1 font-sans text-xs">
               <Link
                 href="/settings"
-                className="p-1.5 rounded text-[var(--color-muted)] hover:text-[var(--color-text)]"
+                className="grid h-11 w-11 place-items-center rounded-lg text-[var(--color-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]"
                 aria-label="Settings"
               >
                 <Settings className="h-4 w-4" />
@@ -368,8 +335,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Mobile bottom navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--color-surface)] border-t border-[var(--color-border)] z-20 safe-area-bottom font-sans">
-        <div className="flex items-center justify-around py-1.5">
+      <nav aria-label="Main navigation" className="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--color-surface)] border-t border-[var(--color-border)] z-20 safe-area-bottom font-sans">
+        <div className="grid grid-cols-6 items-stretch px-1 py-1">
           {[
             { href: '/dashboard', icon: Home, label: 'Feed' },
             { href: '/dashboard/discover', icon: Search, label: 'Discover', badgeKey: 'pendingRequests' as const },
@@ -384,17 +351,17 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
             return (
               <Link
                 key={item.href}
-                    href={item.href}
-                aria-current={isActive ? "page" : undefined}
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
                 aria-label={badgeCount > 0 ? `${item.label}, ${badgeCount} ${item.badgeKey === 'pendingRequests' ? 'pending requests' : 'unread messages'}` : undefined}
-                className={`relative flex flex-col items-center gap-0.5 py-1 px-2.5 rounded transition-colors ${
+                className={`relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 transition-colors ${
                   isActive
-                    ? 'text-[var(--color-primary)] font-medium'
+                    ? 'bg-[var(--color-surface-raised)] text-[var(--color-text)] font-semibold'
                     : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
                 }`}
               >
-                <item.icon className="h-4 w-4" />
-                <span className="text-xs normal-case tracking-normal">{item.label}</span>
+                <item.icon aria-hidden="true" className="h-[18px] w-[18px]" />
+                <span className="max-w-full truncate text-[10px] sm:text-xs">{item.label}</span>
                 {badgeCount > 0 && (
                   <span className="absolute top-0.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 )}

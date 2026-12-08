@@ -1,60 +1,37 @@
 import Link from 'next/link';
-import { ShieldCheck } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 
 export const metadata = {
-  title: 'Authentication - Anon Connect',
+  title: 'Account - Anon Connect',
 };
 
-export default function AuthLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--color-bg)] text-[var(--color-text)] px-4 py-12">
-      <div className="w-full max-w-sm space-y-6">
-        {/* Brand Header */}
-        <div className="flex flex-col items-center text-center space-y-2">
-          <Link href="/" className="inline-flex items-center gap-2 group">
-            <span className="w-2 h-2 rounded-full bg-[var(--color-accent)]" />
-            <span className="font-semibold text-base tracking-tight text-[var(--color-text)]">
-              Anon Connect
+    <div className="grid min-h-dvh place-items-center bg-[var(--color-bg)] px-4 py-6 text-[var(--color-text)] sm:py-12">
+      <div className="w-full max-w-md">
+        <header className="mb-5 flex items-center justify-between gap-3 px-1">
+          <Link href="/" className="inline-flex items-center gap-2.5 text-base font-semibold tracking-tight">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--color-primary)] text-[var(--color-primary-foreground)]">
+              <MessageCircle aria-hidden="true" className="h-[18px] w-[18px]" />
             </span>
+            Anon Connect
           </Link>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-xs font-sans text-[var(--color-muted)]">
-            <ShieldCheck className="h-3 w-3 text-[var(--color-accent)]" />
-            <span>For adults 18 and over</span>
-          </div>
-        </div>
+          <span className="text-sm text-[var(--color-muted)]">18 and over</span>
+        </header>
 
-        {/* Auth Card */}
-        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-7 shadow-xs">
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 sm:p-8">
           {children}
         </div>
 
-        {/* Footer Meta */}
-        <div className="text-center text-xs text-[var(--color-muted)] space-y-1">
-          <p>
-            By continuing, you confirm you are 18 or older and agree to our{' '}
-            <Link href="/terms" className="text-[var(--color-text)] underline underline-offset-2 hover:opacity-80">
-              Terms
-            </Link>{' '}
-            &{' '}
-            <Link href="/privacy" className="text-[var(--color-text)] underline underline-offset-2 hover:opacity-80">
-              Privacy
-            </Link>
-            .
-          </p>
-          <p>
-            Questions on trust? Visit the{' '}
-            <Link href="/safety" className="text-[var(--color-accent)] hover:underline font-medium">
-              Safety Center
-            </Link>
-            .
-          </p>
-        </div>
+        <footer className="mt-5 space-y-2 px-1 text-sm leading-relaxed text-[var(--color-muted)]">
+          <p>By continuing, you confirm you’re 18 or older and agree to our Terms and Privacy Policy.</p>
+          <nav aria-label="Account help" className="flex flex-wrap gap-x-5 gap-y-2 text-[var(--color-text-secondary)]">
+            <Link href="/terms" className="underline underline-offset-4">Terms</Link>
+            <Link href="/privacy" className="underline underline-offset-4">Privacy Policy</Link>
+            <Link href="/safety" className="underline underline-offset-4">Safety Center</Link>
+          </nav>
+        </footer>
       </div>
     </div>
   );
 }
-

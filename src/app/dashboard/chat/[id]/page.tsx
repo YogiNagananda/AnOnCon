@@ -1,5 +1,6 @@
 'use client';
 
+import { avatarGlyph } from '@/lib/avatars';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -47,12 +48,6 @@ interface ReactionItem {
   emoji: string;
   created_at: string;
 }
-
-const AVATARS: Record<string, string> = {
-  fox: '??', wolf: '??', cat: '??', panda: '??',
-  owl: '??', dragon: '??', unicorn: '??', alien: '??',
-  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
-};
 
 interface MessageItem {
   id: string;
@@ -418,7 +413,7 @@ function ChatConversation({ chatId }: { chatId: string }) {
     );
   }
 
-  const avatarEmoji = AVATARS[otherUser?.avatar_url || ''] || '??';
+  const avatarEmoji = avatarGlyph(otherUser?.avatar_url);
 
   return (
     <div className="flex h-full w-full overflow-hidden select-none bg-[var(--color-bg)]">

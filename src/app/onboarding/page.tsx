@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { INTERESTS_LIST, GENDER_OPTIONS, LANGUAGE_OPTIONS, MAX_BIO_LENGTH } from '@/lib/constants';
 import { calculateAge } from '@/lib/auth/age-utils';
+import { AVATAR_OPTIONS } from '@/lib/avatars';
 import {
   Loader2,
   Check,
@@ -22,27 +23,6 @@ import {
   MapPin,
   Calendar,
 } from 'lucide-react';
-
-interface AvatarOption {
-  id: string;
-  name: string;
-  glyph: string;
-}
-
-const AVATAR_OPTIONS: AvatarOption[] = [
-  { id: 'fox', name: 'Fox', glyph: '??' },
-  { id: 'wolf', name: 'Wolf', glyph: '??' },
-  { id: 'cat', name: 'Cat', glyph: '??' },
-  { id: 'panda', name: 'Panda', glyph: '??' },
-  { id: 'owl', name: 'Owl', glyph: '??' },
-  { id: 'dragon', name: 'Dragon', glyph: '??' },
-  { id: 'unicorn', name: 'Unicorn', glyph: '??' },
-  { id: 'alien', name: 'Alien', glyph: '??' },
-  { id: 'robot', name: 'Robot', glyph: '??' },
-  { id: 'ghost', name: 'Ghost', glyph: '??' },
-  { id: 'ninja', name: 'Ninja', glyph: '??' },
-  { id: 'astronaut', name: 'Astronaut', glyph: '?????' },
-];
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -71,7 +51,7 @@ function OnboardingContent() {
   const [nameChecking, setNameChecking] = useState(false);
 
   // Step 2: Avatar
-  const [selectedAvatar, setSelectedAvatar] = useState(AVATAR_OPTIONS[0].id);
+  const [selectedAvatar, setSelectedAvatar] = useState<(typeof AVATAR_OPTIONS)[number]['id']>(AVATAR_OPTIONS[0].id);
 
   // Step 3: About
   const [gender, setGender] = useState('');
@@ -231,8 +211,8 @@ function OnboardingContent() {
   }
 
   const stepLabels = needsDob
-    ? ['Age Gate', 'Handle', 'Mask', 'Profile', 'Interests', 'Region']
-    : ['Handle', 'Mask', 'Profile', 'Interests', 'Region'];
+    ? ['Age Gate', 'Handle', 'Avatar', 'Profile', 'Interests', 'Region']
+    : ['Handle', 'Avatar', 'Profile', 'Interests', 'Region'];
 
   const displayStep = step - (needsDob ? 0 : 1) + 1;
   const currentLabel = stepLabels[displayStep - 1] || stepLabels[0];
@@ -414,7 +394,7 @@ function OnboardingContent() {
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 font-sans text-xs text-[var(--color-primary)]">
                   <Smile className="w-3.5 h-3.5" />
-                  <span>IDENTITY MASK</span>
+                  <span>PROFILE ICON</span>
                 </div>
                 <h2 className="text-xl font-semibold tracking-tight text-[var(--color-text)]">
                   Choose an avatar
@@ -431,13 +411,14 @@ function OnboardingContent() {
                     <button
                       key={avatar.id}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => setSelectedAvatar(avatar.id)}
                       className={`group relative flex flex-col items-center justify-center p-3 rounded-lg border text-left transition-colors duration-150 ${isSelected
                         ? 'border-[var(--color-primary)] bg-[var(--color-accent-subtle)] ring-1 ring-[var(--color-primary)]'
                         : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] hover:border-[var(--color-border)]/80 hover:bg-[var(--color-surface-raised)]/80'
                         }`}
                     >
-                      <span className="text-2xl mb-1 transition-transform group-hover:scale-105">
+                      <span aria-hidden="true" className="text-2xl mb-1">
                         {avatar.glyph}
                       </span>
                       <span className="text-xs font-sans font-medium text-[var(--color-text)] tracking-tight">

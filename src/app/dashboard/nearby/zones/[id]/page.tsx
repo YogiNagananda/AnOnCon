@@ -1,5 +1,6 @@
 'use client';
 
+import { avatarGlyph } from '@/lib/avatars';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -20,12 +21,6 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
-
-const AVATARS: Record<string, string> = {
-  fox: '??', wolf: '??', cat: '??', panda: '??',
-  owl: '??', dragon: '??', unicorn: '??', alien: '??',
-  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
-};
 
 interface ZoneMember {
   user_id: string;
@@ -301,7 +296,7 @@ export default function EventZoneDetailPage() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {members.map((m) => {
-              const avatar = AVATARS[m.avatar_url || ''] || '??';
+              const avatar = avatarGlyph(m.avatar_url);
 
               return (
                 <div

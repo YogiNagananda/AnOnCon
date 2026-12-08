@@ -107,18 +107,18 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-medium text-[var(--color-text)]">Sign in</h2>
-        <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-          Access your anonymous conversations
+        <h1 className="text-3xl font-semibold tracking-tight">Sign in</h1>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">
+          Pick up where you left off.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3.5">
+      <form onSubmit={handleSubmit} className="space-y-4">
         {/* Email */}
-        <div className="space-y-1">
-          <label htmlFor="email" className="text-xs font-medium text-[var(--color-text-secondary)]">
+        <div className="space-y-1.5">
+          <label htmlFor="email" className="text-sm font-medium text-[var(--color-text-secondary)]">
             Email
           </label>
           <div className="relative">
@@ -130,7 +130,7 @@ export default function LoginPage() {
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="pl-9"
+              className="min-h-11 pl-9"
               disabled={loading}
             />
           </div>
@@ -140,17 +140,17 @@ export default function LoginPage() {
         </div>
 
         {/* Password */}
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <label
               htmlFor="password"
-              className="text-xs font-medium text-[var(--color-text-secondary)]"
+              className="text-sm font-medium text-[var(--color-text-secondary)]"
             >
               Password
             </label>
             <Link
               href="/auth/forgot-password"
-              className="text-xs text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors"
+              className="inline-flex min-h-7 items-center text-xs text-[var(--color-muted)] underline-offset-4 hover:underline"
             >
               Forgot password?
             </Link>
@@ -161,17 +161,17 @@ export default function LoginPage() {
               id="password"
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
-              placeholder=""
+              placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="pl-9 pr-9"
+              className="min-h-11 pl-9 pr-11"
               disabled={loading}
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors"
+              className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-lg text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)]"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" />
@@ -188,11 +188,11 @@ export default function LoginPage() {
         {/* Cloudflare Turnstile CAPTCHA */}
         <TurnstileWidget onVerify={() => {}} />
 
-        <Button type="submit" className="w-full" disabled={loading}>
+        <Button type="submit" size="lg" className="w-full" disabled={loading}>
           {loading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Signing in.
+              Signing in…
             </>
           ) : (
             'Sign in'
@@ -216,7 +216,7 @@ export default function LoginPage() {
       <Button
         type="button"
         variant="outline"
-        className="w-full"
+        size="lg" className="w-full"
         onClick={handleGoogleSignIn}
         disabled={googleLoading}
       >
@@ -229,8 +229,8 @@ export default function LoginPage() {
       </Button>
 
       {/* Sign up link */}
-      <p className="text-center text-xs text-[var(--color-muted)] pt-1">
-        Don&apos;t have an account?{' '}
+      <p className="text-center text-sm text-[var(--color-muted)]">
+        New to Anon Connect?{' '}
         <Link
           href="/auth/signup"
           className="font-medium text-[var(--color-text)] underline underline-offset-2 hover:opacity-80 transition-opacity"

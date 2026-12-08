@@ -1,5 +1,6 @@
 'use client';
 
+import { avatarGlyph } from '@/lib/avatars';
 import { useState, useEffect, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import type { RealtimeChannel } from '@supabase/supabase-js';
@@ -19,12 +20,6 @@ import {
   Check,
   CheckCheck,
 } from 'lucide-react';
-
-const AVATARS: Record<string, string> = {
-  fox: '??', wolf: '??', cat: '??', panda: '??',
-  owl: '??', dragon: '??', unicorn: '??', alien: '??',
-  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
-};
 
 interface ChatItem {
   id: string;
@@ -240,7 +235,7 @@ function ConversationCard({
   chat: ChatItem;
   isActive: boolean;
 }) {
-  const emoji = AVATARS[chat.otherUser?.avatar_url || ''] || '??';
+  const emoji = avatarGlyph(chat.otherUser?.avatar_url);
   const hasUnread = chat.unreadCount > 0;
   const timeStr = chat.lastMessage?.created_at
     ? new Date(chat.lastMessage.created_at).toLocaleTimeString([], {

@@ -1,5 +1,6 @@
 'use client';
 
+import { avatarGlyph } from '@/lib/avatars';
 import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import {
@@ -57,12 +58,6 @@ interface ReportItem {
   target_group: { id: string; name: string } | null;
   reported_past_actions_count: number;
 }
-
-const AVATARS: Record<string, string> = {
-  fox: '??', wolf: '??', cat: '??', panda: '??',
-  owl: '??', dragon: '??', unicorn: '??', alien: '??',
-  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
-};
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -315,8 +310,8 @@ export default function AdminDashboardPage() {
         <div className="space-y-4">
           {reports.map((report) => {
             const isUrgent = report.priority === 'urgent' || report.reason === 'appears under 18';
-            const reportedAvatar = AVATARS[report.reported?.avatar_url || ''] || '??';
-            const reporterAvatar = AVATARS[report.reporter?.avatar_url || ''] || '??';
+            const reportedAvatar = avatarGlyph(report.reported?.avatar_url);
+            const reporterAvatar = avatarGlyph(report.reporter?.avatar_url);
 
             return (
               <div

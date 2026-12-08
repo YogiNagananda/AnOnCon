@@ -1,5 +1,6 @@
 'use client';
 
+import { avatarGlyph } from '@/lib/avatars';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { SendRequestModal } from '@/components/requests/send-request-modal';
@@ -7,12 +8,6 @@ import { BlockModal } from '@/components/safety/block-modal';
 import { ReportModal } from '@/components/safety/report-modal';
 import { UserPlus, Shield, Flag, Clock, MessageSquare, MapPin } from 'lucide-react';
 import Link from 'next/link';
-
-const AVATARS: Record<string, string> = {
-  fox: '??', wolf: '??', cat: '??', panda: '??',
-  owl: '??', dragon: '??', unicorn: '??', alien: '??',
-  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
-};
 
 export interface AnonymousProfile {
   id: string;
@@ -43,7 +38,7 @@ export function ProfileCard({ profile, onRefresh }: ProfileCardProps) {
   const [showBlockModal, setShowBlockModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
 
-  const avatarEmoji = AVATARS[profile.avatar_url || ''] || '??';
+  const avatarEmoji = avatarGlyph(profile.avatar_url);
 
   return (
     <>

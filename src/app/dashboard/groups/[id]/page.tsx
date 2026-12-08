@@ -1,5 +1,6 @@
 'use client';
 
+import { avatarGlyph } from '@/lib/avatars';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -31,12 +32,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { toast } from 'sonner';
-
-const AVATARS: Record<string, string> = {
-  fox: '??', wolf: '??', cat: '??', panda: '??',
-  owl: '??', dragon: '??', unicorn: '??', alien: '??',
-  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
-};
 
 interface GroupMessage {
   id: string;
@@ -398,7 +393,7 @@ export default function GroupChatPage() {
               if (isBlocked && !isMe) return null;
 
               const senderName = m.sender?.display_name ?? 'Anonymous';
-              const avatarEmoji = AVATARS[m.sender?.avatar_url ?? ''] ?? '??';
+              const avatarEmoji = avatarGlyph(m.sender?.avatar_url);
               const timeStr = new Date(m.created_at).toLocaleTimeString([], {
                 hour: '2-digit',
                 minute: '2-digit',
@@ -584,7 +579,7 @@ export default function GroupChatPage() {
             {members
               .filter((m) => m.status === 'active')
               .map((m) => {
-                const avatarEmoji = AVATARS[m.profile?.avatar_url ?? ''] ?? '??';
+                const avatarEmoji = avatarGlyph(m.profile?.avatar_url);
                 const isMe = m.user_id === currentUserId;
                 const canModerate =
                   isAdmin && !isMe && m.role !== 'owner' && (m.role !== 'admin' || isOwner);

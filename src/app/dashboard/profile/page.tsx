@@ -1,5 +1,6 @@
 'use client';
 
+import { avatarGlyph } from '@/lib/avatars';
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Loader2, Settings, MapPin, Globe, Hash } from 'lucide-react';
@@ -8,12 +9,6 @@ import { GENDER_OPTIONS, LANGUAGE_OPTIONS } from '@/lib/constants';
 import { getAgeRange } from '@/lib/auth/age-utils';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-
-const AVATARS: Record<string, string> = {
-  fox: '??', wolf: '??', cat: '??', panda: '??',
-  owl: '??', dragon: '??', unicorn: '??', alien: '??',
-  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
-};
 
 export default function ProfilePage() {
   const supabase = createClient();
@@ -75,7 +70,7 @@ export default function ProfilePage() {
       <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-6 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
           <div className="w-16 h-16 rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-4xl shrink-0 select-none shadow-sm">
-            {AVATARS[profile.avatar_url || ''] || '??'}
+            {avatarGlyph(profile.avatar_url)}
           </div>
 
           <div className="min-w-0 flex-1 space-y-1">

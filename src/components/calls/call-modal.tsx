@@ -1,5 +1,6 @@
 'use client';
 
+import { avatarGlyph } from '@/lib/avatars';
 import React, { useState, useEffect, useRef } from 'react';
 import { Room, RoomEvent, Track, RemoteTrack } from 'livekit-client';
 import type { ActiveCallState } from './call-provider';
@@ -21,12 +22,6 @@ import {
   Volume2,
 } from 'lucide-react';
 import { toast } from 'sonner';
-
-const AVATARS: Record<string, string> = {
-  fox: '??', wolf: '??', cat: '??', panda: '??',
-  owl: '??', dragon: '??', unicorn: '??', alien: '??',
-  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
-};
 
 interface CallModalProps {
   call: ActiveCallState;
@@ -334,7 +329,7 @@ export function CallModal({
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   }
 
-  const avatarEmoji = AVATARS[call.otherUserAvatar || ''] || '??';
+  const avatarEmoji = avatarGlyph(call.otherUserAvatar);
 
   // 1. Ringing Incoming Screen
   if (call.status === 'ringing_incoming') {

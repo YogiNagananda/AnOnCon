@@ -1,5 +1,6 @@
 'use client';
 
+import { avatarGlyph } from '@/lib/avatars';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -7,12 +8,6 @@ import { Check, X, ArrowDownLeft, ArrowUpRight, MessageSquare, Loader2, Inbox } 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CONNECTION_REQUESTS_REFRESH } from '@/lib/chat/messages';
-
-const AVATARS: Record<string, string> = {
-  fox: '??', wolf: '??', cat: '??', panda: '??',
-  owl: '??', dragon: '??', unicorn: '??', alien: '??',
-  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
-};
 
 interface RequestItem {
   id: string;
@@ -169,7 +164,7 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
         ) : (
           activeList.map((req) => {
             const userProfile = tab === 'incoming' ? req.sender : req.receiver;
-            const emoji = AVATARS[userProfile?.avatar_url || ''] || '??';
+            const emoji = avatarGlyph(userProfile?.avatar_url);
             const isPending = req.status === 'pending';
 
             return (

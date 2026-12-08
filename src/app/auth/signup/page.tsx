@@ -206,18 +206,18 @@ export default function SignupPage() {
       : Array.from({ length: 31 }, (_, i) => i + 1);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-medium text-[var(--color-text)]">Create account</h2>
-        <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-          Join the anonymous campus network
+        <h1 className="text-3xl font-semibold tracking-tight">Create an account</h1>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">
+          You’ll choose the name other people see on your profile.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3.5">
+      <form onSubmit={handleSubmit} className="space-y-4">
         {/* Email */}
-        <div className="space-y-1">
-          <label htmlFor="email" className="text-xs font-medium text-[var(--color-text-secondary)]">
+        <div className="space-y-1.5">
+          <label htmlFor="email" className="text-sm font-medium text-[var(--color-text-secondary)]">
             Email
           </label>
           <div className="relative">
@@ -228,7 +228,7 @@ export default function SignupPage() {
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="pl-9"
+              className="min-h-11 pl-9"
               disabled={loading}
             />
           </div>
@@ -238,10 +238,10 @@ export default function SignupPage() {
         </div>
 
         {/* Password */}
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <label
             htmlFor="password"
-            className="text-xs font-medium text-[var(--color-text-secondary)]"
+            className="text-sm font-medium text-[var(--color-text-secondary)]"
           >
             Password
           </label>
@@ -249,17 +249,19 @@ export default function SignupPage() {
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted)]" />
             <Input
               id="password"
+              autoComplete="new-password"
               type={showPassword ? 'text' : 'password'}
-              placeholder="Min. 8 characters"
+              placeholder="At least 8 characters"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="pl-9 pr-9"
+              className="min-h-11 pl-9 pr-11"
               disabled={loading}
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-lg text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)]"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" />
@@ -273,29 +275,31 @@ export default function SignupPage() {
           )}
         </div>
 
-        {/* Confirm Password */}
-        <div className="space-y-1">
+        {/* Confirm password */}
+        <div className="space-y-1.5">
           <label
             htmlFor="confirmPassword"
-            className="text-xs font-medium text-[var(--color-text-secondary)]"
+            className="text-sm font-medium text-[var(--color-text-secondary)]"
           >
-            Confirm Password
+            Confirm password
           </label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted)]" />
             <Input
               id="confirmPassword"
+              autoComplete="new-password"
               type={showConfirmPassword ? 'text' : 'password'}
               placeholder="Re-enter password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="pl-9 pr-9"
+              className="min-h-11 pl-9 pr-11"
               disabled={loading}
             />
             <button
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors"
+              aria-label={showConfirmPassword ? 'Hide password confirmation' : 'Show password confirmation'}
+              className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-lg text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)]"
             >
               {showConfirmPassword ? (
                 <EyeOff className="h-4 w-4" />
@@ -310,20 +314,22 @@ export default function SignupPage() {
         </div>
 
         {/* Date of Birth */}
-        <div className="space-y-1">
-          <label className="text-xs font-medium text-[var(--color-text-secondary)]">
+        <div className="space-y-1.5">
+          <div id="birth-date-label" className="text-sm font-medium text-[var(--color-text-secondary)]">
             <span className="flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5 text-[var(--color-muted)]" />
-              Date of Birth (18+ verification)
+              Date of Birth
             </span>
-          </label>
-          <div className="grid grid-cols-3 gap-2">
+          </div>
+          <div role="group" aria-labelledby="birth-date-label" className="grid grid-cols-3 gap-2">
             {/* Month */}
             <select
+              aria-label="Birth month"
+              autoComplete="bday-month"
               value={dobMonth}
               onChange={(e) => setDobMonth(e.target.value)}
               disabled={loading}
-              className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2 text-xs text-[var(--color-text)] focus:border-[var(--color-text)] focus:outline-none disabled:opacity-50"
+              className="min-h-11 min-w-0 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2 text-sm text-[var(--color-text)] focus:border-[var(--color-text)] focus:outline-none disabled:opacity-50"
             >
               <option value="">Month</option>
               {MONTHS.map((m, i) => (
@@ -335,10 +341,12 @@ export default function SignupPage() {
 
             {/* Day */}
             <select
+              aria-label="Birth day"
+              autoComplete="bday-day"
               value={dobDay}
               onChange={(e) => setDobDay(e.target.value)}
               disabled={loading}
-              className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2 text-xs text-[var(--color-text)] focus:border-[var(--color-text)] focus:outline-none disabled:opacity-50"
+              className="min-h-11 min-w-0 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2 text-sm text-[var(--color-text)] focus:border-[var(--color-text)] focus:outline-none disabled:opacity-50"
             >
               <option value="">Day</option>
               {days.map((d) => (
@@ -350,10 +358,12 @@ export default function SignupPage() {
 
             {/* Year */}
             <select
+              aria-label="Birth year"
+              autoComplete="bday-year"
               value={dobYear}
               onChange={(e) => setDobYear(e.target.value)}
               disabled={loading}
-              className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2 text-xs text-[var(--color-text)] focus:border-[var(--color-text)] focus:outline-none disabled:opacity-50"
+              className="min-h-11 min-w-0 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2 text-sm text-[var(--color-text)] focus:border-[var(--color-text)] focus:outline-none disabled:opacity-50"
             >
               <option value="">Year</option>
               {years.map((y) => (
@@ -363,6 +373,7 @@ export default function SignupPage() {
               ))}
             </select>
           </div>
+          <p className="text-xs text-[var(--color-muted)]">Used to check that you’re 18 or older.</p>
           {(ageError || errors.dob) && (
             <p className="text-xs text-red-500">{ageError || errors.dob}</p>
           )}
@@ -386,7 +397,7 @@ export default function SignupPage() {
         </div>
 
         {/* Terms, Privacy & Community Guidelines */}
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <label className="flex items-start gap-2 text-xs text-[var(--color-muted)] cursor-pointer">
             <input
               type="checkbox"
@@ -419,13 +430,13 @@ export default function SignupPage() {
 
         <Button
           type="submit"
-          className="w-full"
+          size="lg" className="w-full"
           disabled={loading || !!ageError}
         >
           {loading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Creating account.
+              Creating account…
             </>
           ) : (
             'Create account'
@@ -449,7 +460,7 @@ export default function SignupPage() {
       <Button
         type="button"
         variant="outline"
-        className="w-full"
+        size="lg" className="w-full"
         onClick={handleGoogleSignIn}
         disabled={googleLoading}
       >
@@ -467,7 +478,7 @@ export default function SignupPage() {
       </Button>
 
       {/* Sign in link */}
-      <p className="text-center text-xs text-[var(--color-muted)] pt-1">
+      <p className="text-center text-sm text-[var(--color-muted)]">
         Already have an account?{' '}
         <Link
           href="/auth/login"

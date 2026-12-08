@@ -1,5 +1,6 @@
 'use client';
 
+import { avatarGlyph } from '@/lib/avatars';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -29,12 +30,6 @@ import {
   type BrowserLocation,
   type LocationIssue,
 } from '@/lib/location/browser-geolocation';
-
-const AVATARS: Record<string, string> = {
-  fox: '??', wolf: '??', cat: '??', panda: '??',
-  owl: '??', dragon: '??', unicorn: '??', alien: '??',
-  robot: '??', ghost: '??', ninja: '??', astronaut: '?????',
-};
 
 interface NearbyUser {
   user_id: string;
@@ -503,7 +498,7 @@ export default function NearbyPage() {
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {nearbyUsers.map((u) => {
-                    const avatar = AVATARS[u.avatar_url || ''] || '??';
+                    const avatar = avatarGlyph(u.avatar_url);
 
                     return (
                       <div
