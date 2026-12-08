@@ -47,3 +47,9 @@ export function clearEventInvite(storage: InviteStorage) {
 export function eventInvitePath(zoneId: string) {
   return `/nearby/invite/${encodeURIComponent(zoneId)}`;
 }
+
+/** Choose a same-origin landing immediately after a successful password sign-in. */
+export function postPasswordSignInPath(safetyAcknowledged: boolean, invite?: EventInvite | null) {
+  if (!safetyAcknowledged) return '/safety-agreement';
+  return invite && isEventZoneId(invite.zoneId) ? eventInvitePath(invite.zoneId) : '/dashboard';
+}

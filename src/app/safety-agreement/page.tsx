@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
+import { ContinueButton } from './continue-button';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { hasAcknowledgedSafety, SAFETY_AGREEMENT_VERSION } from '@/lib/auth/safety-agreement';
 
@@ -44,7 +45,7 @@ export default async function SafetyAgreementPage({ searchParams }: { searchPara
         <div className="space-y-2">
           <ShieldCheck className="h-7 w-7 text-[var(--color-primary)]" aria-hidden="true" />
           <h1 id="safety-agreement-heading" className="text-2xl font-semibold">Before you enter Anon Connect</h1>
-          <p className="text-sm text-[var(--color-muted)]">Read these safety rules once. Your acknowledgment is saved to your account.</p>
+          <p className="text-sm text-[var(--color-muted)]">You’re signed in. Read these rules, check the box, then continue. We save your acknowledgment to your account.</p>
         </div>
         <ul className="list-disc space-y-2 pl-5 text-sm">
           <li>Keep your real name, contact details, and address private.</li>
@@ -62,7 +63,7 @@ export default async function SafetyAgreementPage({ searchParams }: { searchPara
             <input type="checkbox" name="acknowledge_safety" value="yes" required className="h-5 w-5 shrink-0" />
             I’ve read and understand the safety rules.
           </label>
-          <button className="min-h-11 w-full rounded-lg bg-[var(--color-primary)] px-4 font-semibold text-[var(--color-primary-foreground)]">Continue to Anon Connect</button>
+          <ContinueButton />
         </form>
         <form action={signOut}><button className="min-h-11 text-sm underline underline-offset-2">Sign out</button></form>
       </section>

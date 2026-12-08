@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clearEventInvite, eventInvitePath, parseEventInvite, pendingEventInvite, rememberEventInvite } from '../src/lib/location/event-invite.ts';
+import { clearEventInvite, eventInvitePath, parseEventInvite, pendingEventInvite, postPasswordSignInPath, rememberEventInvite } from '../src/lib/location/event-invite.ts';
 
 const id = '12345678-1234-1234-1234-123456789012';
 const token = 'synthetic-token_1234567890123456789012345678901234567890';
@@ -32,4 +32,11 @@ test('storage restrictions cannot put the bearer in the resume URL', () => {
   const storage = { getItem: fail, setItem: fail, removeItem: fail };
   assert.equal(rememberEventInvite(storage, invite), false);
   assert.equal(pendingEventInvite(storage), null);
+});
+
+test('password sign-in preserves the mandatory safety step and resumes a saved invite', () => {
+  assert.equal(postPasswordSignInPath(false, invite), '/safety-agreement');
+  assert.equal(postPasswordSignInPath(true, invite), eventInvitePath(id));
+  assert.equal(postPasswordSignInPath(true, null), '/dashboard');
+  assert.equal(postPasswordSignInPath(true, { ...invite, zoneId: '//example.invalid' }), '/dashboard');
 });

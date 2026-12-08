@@ -16,7 +16,7 @@ export default function DashboardPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [showSafetyTips, setShowSafetyTips] = useState(true);
-  const [stats, setStats] = useState({ connections: 0, pending: 0 });
+  const [stats, setStats] = useState<{ connections: number | null; pending: number | null } | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -50,25 +50,19 @@ export default function DashboardPage() {
         // Private sessions may restrict storage; ordinary dashboard use still works.
       }
       setProfile(profileData);
-
-      const { count: acceptedCount } = await supabase
-        .from('connection_requests')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'accepted')
-        .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`);
-
-      const { count: pendingCount } = await supabase
-        .from('connection_requests')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'pending')
-        .eq('receiver_id', user.id);
-
-      setStats({
-        connections: acceptedCount || 0,
-        pending: pendingCount || 0,
-      });
-
       setLoading(false);
+
+      const [{ count: acceptedCount }, { count: pendingCount }] = await Promise.all([
+        supabase.from('connection_requests')
+          .select('*', { count: 'exact', head: true })
+          .eq('status', 'accepted')
+          .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`),
+        supabase.from('connection_requests')
+          .select('*', { count: 'exact', head: true })
+          .eq('status', 'pending')
+          .eq('receiver_id', user.id),
+      ]);
+      setStats({ connections: acceptedCount, pending: pendingCount });
     }
     load();
   }, [supabase, router]);
@@ -107,13 +101,13 @@ export default function DashboardPage() {
       {/* Network Stats */}
       <div className="grid grid-cols-2 gap-3 font-sans">
         <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-4 text-center">
-          <p className="text-2xl font-medium text-[var(--color-text)]">{stats.connections}</p>
+          <p className="text-2xl font-medium text-[var(--color-text)]">{stats ? (stats.connections ?? '—') : '…'}</p>
           <p className="text-xs text-[var(--color-muted)] normal-case tracking-normal mt-0.5">
             Connections
           </p>
         </div>
         <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-4 text-center">
-          <p className="text-2xl font-medium text-[var(--color-primary)]">{stats.pending}</p>
+          <p className="text-2xl font-medium text-[var(--color-primary)]">{stats ? (stats.pending ?? '—') : '…'}</p>
           <p className="text-xs text-[var(--color-muted)] normal-case tracking-normal mt-0.5">
             Incoming requests
           </p>

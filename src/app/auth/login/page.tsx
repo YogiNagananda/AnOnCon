@@ -18,6 +18,8 @@ function GoogleIcon({ className }: { className?: string }) {
 import { toast } from 'sonner';
 import { loginSchema } from '@/lib/validations';
 import { createClient } from '@/lib/supabase/client';
+import { hasAcknowledgedSafety } from '@/lib/auth/safety-agreement';
+import { pendingEventInvite, postPasswordSignInPath, type EventInvite } from '@/lib/location/event-invite';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { TurnstileWidget } from '@/components/ui/turnstile-widget';
@@ -49,40 +51,24 @@ export default function LoginPage() {
     }
 
     setLoading(true);
+    let navigating = false;
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (error) {
-        toast.error(error.message);
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error || !data.user || !data.session) {
+        toast.error(error?.message || 'Could not sign in. Try again.');
         return;
       }
 
-      // Check if profile is complete
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (user) {
-        const { data: profileRaw } = await supabase
-          .from('profiles')
-          .select('display_name, dob')
-          .eq('id', user.id)
-          .single();
-        const profile = profileRaw as { display_name: string | null; dob: string | null } | null;
-
-        if (profile?.display_name && profile.dob) {
-          router.push('/dashboard');
-        } else {
-          router.push(profile?.dob ? '/onboarding' : '/onboarding?needs_dob=true');
-        }
-      }
+      let invite: EventInvite | null = null;
+      try { invite = pendingEventInvite(window.sessionStorage); } catch {}
+      // The sign-in response already contains the authenticated user. The
+      // destination still enforces auth, safety, and onboarding as before.
+      router.replace(postPasswordSignInPath(hasAcknowledgedSafety(data.user.app_metadata), invite));
+      navigating = true;
     } catch {
-      toast.error('An unexpected error occurred');
+      toast.error('Could not sign in. Try again.');
     } finally {
-      setLoading(false);
+      if (!navigating) setLoading(false);
     }
   }
 
