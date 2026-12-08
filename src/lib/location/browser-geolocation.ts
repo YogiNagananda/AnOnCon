@@ -19,7 +19,7 @@ export class BrowserLocationError extends Error {
 
 type BrowserLocationContext = {
   secure: boolean;
-  geolocation?: Pick<Geolocation, 'getCurrentPosition'>;
+  geolocation?: Pick<Geolocation, 'getCurrentPosition'> & Partial<Pick<Geolocation, 'watchPosition' | 'clearWatch'>>;
   policyAllows?: boolean;
 };
 
@@ -40,6 +40,45 @@ function readPosition(
   });
 }
 
+function refineLocation(
+  geolocation: NonNullable<BrowserLocationContext['geolocation']>,
+  initial: BrowserLocation,
+  targetAccuracy: number,
+): Promise<BrowserLocation> {
+  if (initial.accuracy <= targetAccuracy || !geolocation.watchPosition || !geolocation.clearWatch) {
+    return Promise.resolve(initial);
+  }
+  return new Promise((resolve) => {
+    let best = initial;
+    let handle: number | undefined;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      if (handle !== undefined) geolocation.clearWatch!(handle);
+      resolve(best);
+    };
+    const budget = 3500;
+    const timer = setTimeout(finish, budget);
+    try {
+      // Start a short refinement only after an explicit tap and a successful
+      // permission grant. Never keep watching or store extra coordinates.
+      handle = geolocation.watchPosition!(({ coords }) => {
+        if (finished || !Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude) ||
+            !Number.isFinite(coords.accuracy) || coords.accuracy < 0) return;
+        if (!Number.isFinite(best.accuracy) || coords.accuracy < best.accuracy) {
+          best = { lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy };
+        }
+        if (best.accuracy <= targetAccuracy) finish();
+      }, finish, { enableHighAccuracy: true, maximumAge: 0, timeout: budget });
+      if (finished) geolocation.clearWatch!(handle);
+    } catch {
+      finish();
+    }
+  });
+}
+
 export function getBrowserLocationContext(): BrowserLocationContext {
   // Chromium still exposes featurePolicy; use policy detection only when supported.
   const doc = document as Document & {
@@ -57,6 +96,7 @@ export function getBrowserLocationContext(): BrowserLocationContext {
 export async function getBrowserLocation(
   context: BrowserLocationContext,
   preferPrecise = false,
+  targetAccuracy?: number,
 ): Promise<BrowserLocation> {
   if (!context.secure) throw new BrowserLocationError('insecure');
   if (context.policyAllows === false) throw new BrowserLocationError('policy');
@@ -65,11 +105,14 @@ export async function getBrowserLocation(
   try {
     // This call starts synchronously from the user's button press. Don't await a
     // permission preflight first; getCurrentPosition is what asks permission.
-    return await readPosition(context.geolocation, {
+    const position = await readPosition(context.geolocation, {
       enableHighAccuracy: preferPrecise,
       maximumAge: preferPrecise ? 0 : 60_000,
       timeout: preferPrecise ? 8_000 : 5_000,
     });
+    return preferPrecise && targetAccuracy !== undefined
+      ? refineLocation(context.geolocation, position, targetAccuracy)
+      : position;
   } catch (error) {
     // A real denial must never cause a second prompt; retry only acquisition errors.
     if (!(error instanceof BrowserLocationError) || error.issue === 'denied') throw error;

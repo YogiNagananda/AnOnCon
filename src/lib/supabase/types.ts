@@ -764,6 +764,11 @@ export interface Database {
       };
     };
     Functions: {
+      claim_connection_request_alerts: {
+        Args: Record<PropertyKey, never>;
+        Returns: { request_id: string; alert_number: number }[];
+      };
+
       search_nearby_presence: {
         Args: { p_user_id: string; p_radius_meters?: number };
         Returns: Json;

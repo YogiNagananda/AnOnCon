@@ -132,7 +132,8 @@ export default function NearbyPage() {
     setLocating(true);
     setLocationIssue(null);
     try {
-      const coords = await getBrowserLocation(getBrowserLocationContext(), radiusPref <= 250);
+      const shortRange = radiusPref <= 250;
+      const coords = await getBrowserLocation(getBrowserLocationContext(), shortRange, shortRange ? radiusPref / 2 : undefined);
       await savePresence(coords, radiusPref);
       setLocationAccuracy(coords.accuracy);
       setIsNearbyActive(true);
@@ -468,7 +469,7 @@ export default function NearbyPage() {
               {locationIssue && <LocationHelp issue={locationIssue} />}
               {locationAccuracy !== null && locationAccuracy > radiusPref && (
                 <p className="text-xs text-[var(--color-muted)]">
-                  Your last location fix was less precise than this search radius. Try a wider radius or enable precise location for your browser.
+                  Your device’s location reading was less precise than this search radius. Enable precise location for the browser, then tap Update location, or try 1 km.
                 </p>
               )}
 
@@ -513,10 +514,12 @@ export default function NearbyPage() {
                 <div className="text-center py-16 rounded-xl border border-dashed border-[var(--color-border)] p-6 space-y-2 font-sans text-[var(--color-muted)]">
                   <Users className="h-8 w-8 mx-auto opacity-40" />
                   <p className="text-xs normal-case tracking-normal">
-                    No one is visible within {formatNearbyRadius(radiusPref)}.
+                    No approximate matches within {formatNearbyRadius(radiusPref)}.
                   </p>
                   <p className="text-xs text-[var(--color-muted)]">
-                    {radiusPref < 10000 ? 'Try a wider radius or check back later.' : 'Check back later or use Discover to meet people farther away.'}
+                    {radiusPref <= 250
+                      ? 'Location estimates can miss very close devices. Try Update location on both devices or select 1 km.'
+                      : radiusPref < 10000 ? 'Try a wider radius or check back later.' : 'Check back later or use Discover to meet people farther away.'}
                   </p>
                 </div>
               ) : (

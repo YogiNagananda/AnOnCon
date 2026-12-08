@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
 import { createServerClient } from '@supabase/ssr';
 import type { Database } from '@/lib/supabase/types';
+import { hasAcknowledgedSafety } from '@/lib/auth/safety-agreement';
 
 const PUBLIC_ROUTES = [
   '/',
@@ -16,7 +17,8 @@ const PUBLIC_ROUTES = [
 ];
 
 const AUTH_ROUTES = ['/auth/login', '/auth/signup'];
-const PROTECTED_PREFIXES = ['/dashboard', '/settings', '/onboarding', '/groups', '/admin'];
+const APP_PREFIXES = ['/dashboard', '/settings', '/groups', '/admin'];
+const PROTECTED_PREFIXES = [...APP_PREFIXES, '/onboarding', '/safety-agreement'];
 
 export async function proxy(request: NextRequest) {
   // Static public pages do not require an authentication session.
@@ -28,7 +30,7 @@ export async function proxy(request: NextRequest) {
   // These handlers authenticate with their own cookie-aware Supabase client.
   // Avoid a second Auth request before every chat read or send.
   if (/^\/api\/chats(?:\/[^/]+)?\/?$/.test(request.nextUrl.pathname) ||
-      /^\/api\/notifications\/(?:incoming|counts)\/?$/.test(request.nextUrl.pathname)) {
+      /^\/api\/notifications\/(?:incoming|counts|request-alerts)\/?$/.test(request.nextUrl.pathname)) {
     return NextResponse.next();
   }
 
@@ -88,6 +90,17 @@ export async function proxy(request: NextRequest) {
         url.pathname = '/dashboard';
         return NextResponse.redirect(url);
       }
+    }
+
+    if (APP_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix + '/')) &&
+        !hasAcknowledgedSafety(user.app_metadata)) {
+      const url = request.nextUrl.clone();
+      url.pathname = '/safety-agreement';
+      url.search = '';
+      // Keep refreshed session cookies if this navigation refreshed a token.
+      const redirect = NextResponse.redirect(url);
+      for (const cookie of supabaseResponse.cookies.getAll()) redirect.cookies.set(cookie);
+      return redirect;
     }
 
     // Authenticated non-banned user on login/signup page -> send to dashboard

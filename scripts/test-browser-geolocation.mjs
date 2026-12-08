@@ -70,3 +70,46 @@ test('presence auto-resume uses location only when permission is already granted
     else delete globalThis.navigator;
   }
 });
+
+test('a short-range tap can improve a coarse reading and stops watching immediately', async () => {
+  const initial = { coords: { latitude: 0, longitude: 1, accuracy: 310 } };
+  const geolocation = fakeGeolocation(initial);
+  let stopped;
+  geolocation.watchPosition = (update, _fail, options) => {
+    assert.equal(options.enableHighAccuracy, true);
+    assert.equal(options.maximumAge, 0);
+    queueMicrotask(() => {
+      update({ coords: { latitude: 0, longitude: 2, accuracy: 600 } });
+      update({ coords: { latitude: 0, longitude: 3, accuracy: 24 } });
+    });
+    return 7;
+  };
+  geolocation.clearWatch = (id) => { stopped = id; };
+  const result = await getBrowserLocation({ secure: true, geolocation }, true, 50);
+  assert.deepEqual(result, { lat: 0, lon: 3, accuracy: 24 });
+  assert.equal(stopped, 7);
+  assert.equal(geolocation.attempts.length, 1);
+});
+
+test('a good first short-range reading does not start an extra watch', async () => {
+  const geolocation = fakeGeolocation({ coords: { latitude: 0, longitude: 1, accuracy: 30 } });
+  geolocation.watchPosition = () => assert.fail('a good fix does not need a watch');
+  geolocation.clearWatch = () => {};
+  assert.equal((await getBrowserLocation({ secure: true, geolocation }, true, 50)).accuracy, 30);
+});
+
+test('if the short refinement is unavailable it keeps the best successful reading', async () => {
+  const geolocation = fakeGeolocation(position);
+  let stopped;
+  geolocation.watchPosition = (update, fail) => {
+    queueMicrotask(() => {
+      update({ coords: { latitude: 0, longitude: 4, accuracy: 150 } });
+      fail({ code: 3 });
+    });
+    return 9;
+  };
+  geolocation.clearWatch = (id) => { stopped = id; };
+  const result = await getBrowserLocation({ secure: true, geolocation }, true, 50);
+  assert.deepEqual(result, { lat: 0, lon: 4, accuracy: 150 });
+  assert.equal(stopped, 9);
+});

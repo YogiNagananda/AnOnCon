@@ -35,7 +35,7 @@ export default function DashboardPage() {
       const profileData = profileRaw as Profile | null;
 
       if (!profileData || !profileData.display_name) {
-        router.push('/onboarding');
+        router.push(profileData?.dob ? '/onboarding' : '/onboarding?needs_dob=true');
         return;
       }
 

@@ -12,7 +12,6 @@ import type { PublicProfile } from '@/lib/supabase/types';
 import { Button } from '@/components/ui/button';
 import { BlockModal } from '@/components/safety/block-modal';
 import { ReportModal } from '@/components/safety/report-modal';
-import { ChatSafetyModal } from '@/components/safety/chat-safety-modal';
 import { useCall } from '@/components/calls/call-provider';
 import {
   ArrowLeft,
@@ -1035,7 +1034,6 @@ function ChatConversation({ chatId }: { chatId: string }) {
       )}
 
       {/* Safety Modals */}
-      <ChatSafetyModal />
       {otherUser && (
         <>
           <BlockModal

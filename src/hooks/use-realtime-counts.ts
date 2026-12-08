@@ -5,7 +5,8 @@ import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import { CHAT_INBOX_REFRESH, CHAT_INCOMING_FALLBACK, CONNECTION_REQUESTS_REFRESH, recentSignalStart } from '@/lib/chat/messages';
 import type { IncomingMessage, IncomingRequest } from '@/lib/chat/messages';
-import { showBrowserAlert } from '@/lib/chat/browser-alerts';
+import { browserAlertsEnabled, showBrowserAlert } from '@/lib/chat/browser-alerts';
+import { connectionRequestAlertCopy, type ConnectionRequestAlert } from '@/lib/chat/request-alerts';
 
 export interface UnreadCounts {
   pendingRequests: number;
@@ -41,6 +42,10 @@ export function useRealtimeCounts(userId: string | null) {
     let startedAt: string | undefined;
     let authExpired = false;
     let channelReady = false;
+    let claiming = false;
+    let claimAgain = false;
+    let claimRetryAfter = 0;
+    const closedRequests = new Set<string>();
     const seen = new Set<string>();
     const signaled = new Set<string>();
 
@@ -83,18 +88,61 @@ export function useRealtimeCounts(userId: string | null) {
       scheduleRefresh(false);
     }
 
-    function notifyRequest(request: IncomingRequest) {
-      if (!remember(seen, `request:${request.id}`)) return;
-      const href = '/dashboard/discover?tab=requests';
+    const requestsHref = '/dashboard/discover?tab=requests';
+
+    function canShowRequestAlert() {
+      if (document.visibilityState !== 'visible') {
+        try {
+          return browserAlertsEnabled(userId!);
+        } catch {
+          return false;
+        }
+      }
+      return window.location.pathname !== '/dashboard/discover' ||
+        new URLSearchParams(window.location.search).get('tab') !== 'requests';
+    }
+
+    function notifyRequest(alert: ConnectionRequestAlert) {
+      if (closedRequests.has(alert.request_id) || !canShowRequestAlert()) return;
+      const copy = connectionRequestAlertCopy(alert);
+      if (!copy || !remember(seen, copy.id)) return;
       if (document.visibilityState === 'visible') {
-        if (window.location.pathname === '/dashboard/discover' &&
-            new URLSearchParams(window.location.search).get('tab') === 'requests') return;
-        toast('New connection request', {
-          id: `incoming-request:${request.id}`,
-          action: { label: 'View requests', onClick: () => window.location.assign(href) },
+        toast(copy.title, {
+          id: copy.id,
+          action: { label: 'View requests', onClick: () => window.location.assign(requestsHref) },
         });
       } else {
-        void showBrowserAlert(userId!, `request-${request.id}`, href, 'You received a connection request.').catch(() => {});
+        void showBrowserAlert(userId!, copy.id, requestsHref, copy.body).catch(() => {});
+      }
+    }
+
+    async function claimRequestAlerts() {
+      if (controller.signal.aborted || !navigator.onLine || authExpired ||
+          performance.now() < claimRetryAfter || !canShowRequestAlert()) return;
+      if (claiming) {
+        claimAgain = true;
+        return;
+      }
+      claiming = true;
+      try {
+        const res = await fetch('/api/notifications/request-alerts', {
+          method: 'POST', cache: 'no-store', signal: controller.signal,
+        });
+        if (res.status === 401) authExpired = true;
+        if (!res.ok) {
+          claimRetryAfter = performance.now() + 60_000;
+          return;
+        }
+        const data = await res.json() as { alerts: ConnectionRequestAlert[] };
+        if (!controller.signal.aborted) data.alerts.forEach(notifyRequest);
+      } catch {
+        claimRetryAfter = performance.now() + 60_000;
+      } finally {
+        claiming = false;
+        if (claimAgain) {
+          claimAgain = false;
+          void claimRequestAlerts();
+        }
       }
     }
 
@@ -117,7 +165,7 @@ export function useRealtimeCounts(userId: string | null) {
         const requests = data.requests.filter((request) => remember(signaled, `request:${request.id}`));
         if (requests.length) {
           refreshRequests();
-          requests.filter((request) => Date.parse(request.created_at) >= cutoff).forEach(notifyRequest);
+          void claimRequestAlerts();
         }
         if (incoming.length) {
           window.dispatchEvent(new CustomEvent(CHAT_INCOMING_FALLBACK, { detail: incoming }));
@@ -141,6 +189,8 @@ export function useRealtimeCounts(userId: string | null) {
 
     void fetchCounts(controller.signal);
     void tick();
+    void claimRequestAlerts();
+    const requestAlertTimer = setInterval(claimRequestAlerts, 30_000);
     const channel = supabase.channel(`realtime_counts_${userId}`)
       .on('postgres_changes', {
         event: 'INSERT', schema: 'public', table: 'connection_requests', filter: `receiver_id=eq.${userId}`,
@@ -148,13 +198,20 @@ export function useRealtimeCounts(userId: string | null) {
         if (controller.signal.aborted) return;
         refreshRequests();
         if (row.receiver_id === userId && row.sender_id !== userId && row.status === 'pending') {
-          notifyRequest(row as IncomingRequest);
+          void claimRequestAlerts();
         }
       })
       .on('postgres_changes', {
         event: 'UPDATE', schema: 'public', table: 'connection_requests', filter: `receiver_id=eq.${userId}`,
-      }, () => {
-        if (!controller.signal.aborted) refreshRequests();
+      }, ({ new: row }) => {
+        if (controller.signal.aborted) return;
+        if (row.id && row.status !== 'pending') {
+          remember(closedRequests, row.id);
+          for (const number of [1, 2, 3]) {
+            toast.dismiss(`incoming-request:${row.id}:${number}`);
+          }
+        }
+        refreshRequests();
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: row }) => {
         if (controller.signal.aborted) return;
@@ -178,12 +235,14 @@ export function useRealtimeCounts(userId: string | null) {
         void tick();
       }
       scheduleRefresh();
+      void claimRequestAlerts();
     };
     window.addEventListener('online', wake);
     document.addEventListener('visibilitychange', wake);
 
     return () => {
       controller.abort();
+      clearInterval(requestAlertTimer);
       if (badgeTimer) clearTimeout(badgeTimer);
       if (signalTimer) clearTimeout(signalTimer);
       window.removeEventListener('online', wake);
