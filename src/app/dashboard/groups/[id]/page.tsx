@@ -1,6 +1,8 @@
 'use client';
 
 import { avatarGlyph } from '@/lib/avatars';
+import { SocialInitial, duskAction, duskBorder, duskText, duskWash } from '@/components/social/dusk-style';
+
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -304,37 +306,35 @@ export default function GroupChatPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] md:h-screen w-full overflow-hidden select-none bg-[var(--color-bg)] antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
+    <div className="flex h-[calc(100dvh-7rem-env(safe-area-inset-bottom,0px))] min-h-[22rem] w-full overflow-hidden bg-[var(--color-bg)] md:h-dvh">
       {/* Center Group Stream */}
-      <div className="flex-1 flex flex-col h-full min-w-0 bg-[var(--color-bg)] bg-topo-pattern relative">
+      <div className="flex h-full min-w-0 flex-1 flex-col">
         {/* Group Header */}
-        <header className="px-4 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]/90 backdrop-blur-md flex items-center justify-between shrink-0 z-10">
+        <header className={`z-10 flex shrink-0 items-center justify-between gap-2 border-b px-2.5 py-2 sm:px-4 ${duskBorder} ${duskWash}`}>
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => router.push('/dashboard/groups')}
-              className="p-1.5 rounded-lg text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-raised)] transition-colors"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-[var(--color-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]"
               aria-label="Back to groups"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
 
-            <div className="w-10 h-10 rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-xl shrink-0 shadow-xs">
-              {group.icon_url || '??'}
-            </div>
+            <SocialInitial name={group.name} glyph={group.icon_url} className="h-9 w-9 text-base" />
 
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h2 className="text-sm font-medium text-[var(--color-text)] truncate">
+                <h1 className="truncate text-base font-semibold tracking-tight">
                   {group.name}
-                </h2>
+                </h1>
                 {group.is_public ? (
-                  <span title="Public Collective">
+                  <span title="Public group">
                     <Globe className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                   </span>
                 ) : (
-                  <span title="Private Group">
-                    <Lock className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                  <span title="Private group">
+                    <Lock className="h-3.5 w-3.5 shrink-0" />
                   </span>
                 )}
               </div>
@@ -348,12 +348,13 @@ export default function GroupChatPage() {
             <button
               type="button"
               onClick={() => setShowMembers(!showMembers)}
-              className={`p-2 rounded-lg transition-colors ${
+              aria-expanded={showMembers}
+              className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg transition-colors ${
                 showMembers
                   ? 'text-[var(--color-primary)] bg-[var(--color-surface-raised)]'
                   : 'text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]'
               }`}
-              title="Toggle Group Roster"
+              title="Members"
               aria-label="Members"
             >
               <Users className="h-4 w-4" />
@@ -362,7 +363,7 @@ export default function GroupChatPage() {
               <button
                 type="button"
                 onClick={() => setShowSettings(true)}
-                className="p-2 rounded-lg text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-raised)] transition-colors"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-[var(--color-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]"
                 title="Group settings"
                 aria-label="Settings"
               >
@@ -373,17 +374,17 @@ export default function GroupChatPage() {
         </header>
 
         {/* Messages Stream */}
-        <div className="flex-1 overflow-y-auto px-4 py-5 space-y-4">
+        <div className="flex-1 space-y-3.5 overflow-y-auto px-3 py-4 sm:px-6">
           {/* Safety Banner */}
-          <div className="max-w-md mx-auto p-2 rounded-lg bg-[var(--color-surface)]/80 backdrop-blur-xs border border-[var(--color-border)] text-xs font-sans text-[var(--color-muted)] flex items-center gap-2 justify-center text-center shadow-xs">
+          <div className={`mx-auto flex max-w-md items-center justify-center gap-2 rounded-lg border p-2.5 text-center text-xs ${duskBorder} ${duskText} ${duskWash}`}>
             <AlertCircle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-            <span>Campus collective rules apply. Never share private contacts or money.</span>
+            <span>Keep personal contact details and money out of group chat.</span>
           </div>
 
           {messages.length === 0 ? (
             <div className="text-center py-16 text-[var(--color-muted)] font-sans">
               <p className="text-xs normal-case tracking-normal">
-                Start the conversation with a hello
+                Say hello to start the conversation.
               </p>
             </div>
           ) : (
@@ -402,26 +403,24 @@ export default function GroupChatPage() {
               return (
                 <div
                   key={m.id}
-                  className={`flex items-end gap-2.5 ${isMe ? 'justify-end' : 'justify-start'} group`}
+                  className={`mx-auto flex w-full max-w-3xl items-end gap-2 ${isMe ? 'justify-end' : 'justify-start'} group`}
                 >
                   {!isMe && (
-                    <div className="w-8 h-8 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] flex items-center justify-center text-sm shrink-0 mb-1 shadow-xs">
-                      {avatarEmoji}
-                    </div>
+                    <SocialInitial name={senderName} glyph={avatarEmoji} className="mb-1 h-8 w-8 text-sm" />
                   )}
 
-                  <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} max-w-[75%]`}>
+                  <div className={`flex min-w-0 max-w-[83%] flex-col sm:max-w-[73%] ${isMe ? 'items-end' : 'items-start'}`}>
                     {!isMe && (
-                      <span className="text-xs font-sans text-[var(--color-muted)] mb-1 ml-1">
-                        {senderName}  {timeStr}
+                      <span className="mb-1 ml-1 text-xs font-medium text-[var(--color-text-secondary)]">
+                        {senderName}
                       </span>
                     )}
 
                     <div
-                      className={`rounded-2xl px-4 py-2.5 text-xs shadow-xs relative transition-colors ${
+                      className={`max-w-full rounded-2xl border px-3 py-2 text-[15px] sm:px-3.5 ${
                         isMe
-                          ? 'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] dark:bg-white dark:text-black rounded-br-sm'
-                          : 'bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] rounded-bl-sm'
+                          ? `rounded-br-sm ${duskWash} ${duskBorder}`
+                          : 'rounded-bl-sm border-[var(--color-border)] bg-[var(--color-surface)]'
                       }`}
                     >
                       {m.is_deleted ? (
@@ -429,22 +428,20 @@ export default function GroupChatPage() {
                           Message deleted
                         </span>
                       ) : (
-                        <p className="whitespace-pre-wrap break-words leading-relaxed font-sans">
+                        <p className="whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed">
                           {m.content}
                         </p>
                       )}
 
                       <div
-                        className={`flex items-center gap-1 mt-1 justify-end text-xs font-sans ${
-                          isMe ? 'text-white/80' : 'text-[var(--color-muted)]'
-                        }`}
+                        className={`flex items-center justify-end gap-1 text-xs ${isMe ? duskText : 'text-[var(--color-muted)]'}`}
                       >
-                        <span>{timeStr}</span>
+                        <time dateTime={m.created_at}>{timeStr}</time>
                         {!m.is_deleted && (isMe || isAdmin) && (
                           <button
                             type="button"
                             onClick={() => handleDeleteMessage(m.id)}
-                            className="opacity-0 group-hover:opacity-100 hover:text-red-300 ml-1 transition-opacity"
+                            className="ml-1 grid h-7 w-7 place-items-center rounded-md hover:bg-[var(--color-surface-raised)] sm:opacity-60 sm:hover:opacity-100"
                             title="Delete message"
                             aria-label="Delete"
                           >
@@ -457,7 +454,7 @@ export default function GroupChatPage() {
                             onClick={() =>
                               setReportTarget({ id: m.sender_id, name: senderName })
                             }
-                            className="opacity-0 group-hover:opacity-100 hover:text-amber-400 ml-1 transition-opacity"
+                            className="ml-1 grid h-7 w-7 place-items-center rounded-md hover:bg-[var(--color-surface-raised)] sm:opacity-60 sm:hover:opacity-100"
                             title="Report peer"
                             aria-label="Report"
                           >
@@ -475,30 +472,31 @@ export default function GroupChatPage() {
         </div>
 
         {/* Floating Bottom Input Bar */}
-        <div className="p-4 bg-gradient-to-t from-[var(--color-bg)] via-[var(--color-bg)]/80 to-transparent">
+        <div className="shrink-0 border-t border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 sm:p-3">
           {membership.is_muted ? (
             <div className="max-w-2xl mx-auto p-3 rounded-full bg-[var(--color-surface)] border border-amber-500/20 text-center text-xs font-sans text-amber-500 flex items-center justify-center gap-2 shadow-sm">
-              <VolumeX className="h-4 w-4" /> Broadcast permissions muted by moderator clearance.
+              <VolumeX className="h-4 w-4" /> A moderator has muted you in this group.
             </div>
           ) : (
             <form
               onSubmit={handleSend}
-              className="max-w-2xl mx-auto flex items-center gap-2 p-1.5 pl-4 rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] shadow-md"
+              className={`mx-auto flex max-w-3xl items-center gap-2 rounded-xl border bg-[var(--color-bg)] py-1 pl-3 pr-1 focus-within:border-current ${duskBorder}`}
             >
               <input
                 type="text"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Broadcast to collective..."
-                className="flex-1 bg-transparent border-0 text-xs font-sans focus:outline-none placeholder:text-[var(--color-muted)] text-[var(--color-text)]"
+                placeholder="Write a message…"
+                aria-label="Write a message"
+                className="min-h-11 min-w-0 flex-1 border-0 bg-transparent text-base text-[var(--color-text)] placeholder:text-[var(--color-muted)] focus:outline-none"
                 disabled={sending}
               />
 
               <button
                 type="submit"
                 disabled={!text.trim() || sending}
-                className="w-8 h-8 rounded-full bg-black text-white dark:bg-white dark:text-black flex items-center justify-center disabled:opacity-30 hover:scale-105 active:scale-95 transition-transform shrink-0 shadow-xs"
-                title="Send broadcast"
+                className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg disabled:opacity-40 ${duskAction}`}
+                aria-label="Send message"
               >
                 {sending ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -516,7 +514,7 @@ export default function GroupChatPage() {
         <aside className="hidden lg:flex flex-col w-80 border-l border-[var(--color-border)] bg-[var(--color-surface)] h-full overflow-y-auto shrink-0 select-none">
           <div className="p-4 border-b border-[var(--color-border)] flex items-center justify-between">
             <span className="font-sans text-xs normal-case tracking-normal text-[var(--color-muted)] font-semibold">
-              Group Roster ({memberCount})
+              Members ({memberCount})
             </span>
             <button
               type="button"
@@ -680,7 +678,7 @@ export default function GroupChatPage() {
                 onClick={handleLeave}
                 className="w-full text-xs font-sans py-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors flex items-center justify-center gap-1.5"
               >
-                <UserMinus className="h-3.5 w-3.5" /> Leave Collective
+                <UserMinus className="h-3.5 w-3.5" /> Leave group
               </button>
             </div>
           )}
@@ -928,7 +926,7 @@ function GroupSettingsModal({
               onClick={handleDelete}
               className="w-full py-2 rounded-lg text-xs font-sans text-red-400 hover:bg-red-500/10 transition-colors"
             >
-              Disband Collective Permanently
+              Delete group
             </button>
           </div>
         )}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
 import { Button } from '@/components/ui/button';
+import { SocialInitial, duskAction, duskBorder, duskText, duskWash } from '@/components/social/dusk-style';
 import { toast } from 'sonner';
 import { Heart, RefreshCw, Repeat2, MessageCircle } from 'lucide-react';
 
@@ -94,26 +95,84 @@ export default function FeedPage() {
     const {error}=await db.from('social_replies').insert({post_id:thread,author_id:uid,body:reply.trim()});
     setSaving(false);if(error)toast.error('Could not send reply.');else await openThread(thread);
   }
-  return <main className="max-w-2xl mx-auto p-4 space-y-5">
-    <header className="flex justify-between items-center"><div><h1 className="text-2xl font-semibold">For you</h1><p className="text-sm text-[var(--color-muted)]">Familiar voices. New perspectives.</p></div><button aria-label="Refresh feed" onClick={()=>void load()}><RefreshCw size={19}/></button></header>
-    <section className="rounded-xl border border-[var(--color-border)] p-4 space-y-3"><label htmlFor="thought" className="font-medium">What's on your mind?</label><textarea id="thought" value={body} onChange={e=>setBody(e.target.value)} maxLength={500} rows={3} className="w-full bg-transparent resize-none outline-none" placeholder="Share a thought."/><div className="flex justify-between items-center"><span className="text-sm text-[var(--color-muted)]">{body.length}/500 � Posts are visible to members</span><Button disabled={busy || !uid || !body.trim()} onClick={publish}>{busy?'Posting.':'Post'}</Button></div></section>
-    {error && <p role="alert">{error}</p>}
-    {!error && !posts.length && <p className="py-12 text-center text-[var(--color-muted)]">No posts yet. Start the conversation.</p>}
-    {posts.map(post=><article key={post.id} className="border-b border-[var(--color-border)] py-5 space-y-3">
-      <div className="flex justify-between"><div><span className="font-semibold">{names[post.author_id] || 'Member'}</span><p className="text-xs text-[var(--color-muted)]">{new Date(post.created_at).toLocaleString()}</p></div>{post.author_id!==uid && <button className="text-sm" onClick={()=>void toggle('follow',post.author_id)}>{following.includes(post.author_id)?'Following':'Follow'}</button>}</div>
-      <p className="whitespace-pre-wrap break-words">{post.body}</p>
-      <div className="flex gap-6 text-sm">
-        <button className="flex gap-2 items-center min-h-11" aria-label="Like post" aria-pressed={likes.includes(post.id)} onClick={()=>void toggle('like',post.id)}><Heart size={18} fill={likes.includes(post.id)?'currentColor':'none'}/>Like</button>
-        <button className="flex gap-2 items-center min-h-11" aria-expanded={thread===post.id} onClick={()=>thread===post.id?setThread(null):void openThread(post.id)}><MessageCircle size={18}/>Reply</button>
-        <button disabled={saving} className="flex gap-2 items-center min-h-11" aria-pressed={reposts.includes(post.id)} onClick={()=>void repost(post.id)}><Repeat2 size={18}/>{reposts.includes(post.id)?'Reposted':'Repost'}</button>
-      </div>
-      {thread===post.id && <section aria-label="Replies" className="border-l border-[var(--color-border)] pl-4 space-y-4">
-        {replies.map(item=><div key={item.id}><p className="text-sm font-medium">{names[item.author_id]||'Member'}</p><p className="whitespace-pre-wrap break-words text-sm">{item.body}</p></div>)}
-        {!replies.length && <p className="text-sm text-[var(--color-muted)]">Start the replies.</p>}
-        <label className="block text-sm" htmlFor={`reply-${post.id}`}>Your reply</label><textarea id={`reply-${post.id}`} value={reply} onChange={e=>setReply(e.target.value)} maxLength={500} rows={2} className="w-full bg-transparent border border-[var(--color-border)] rounded-lg p-3"/>
-        <Button disabled={saving||!reply.trim()} onClick={()=>void sendReply()}>Send reply</Button>
-      </section>}
-    </article>)}
-  </main>;
-}
 
+  const actionStyle = 'inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm hover:bg-[var(--color-surface-raised)] disabled:opacity-50';
+  const quiet = 'text-[var(--color-text-secondary)]';
+
+  return (
+    <div className="mx-auto max-w-2xl px-3 py-4 sm:px-6 sm:py-7">
+      <header className={`flex items-center justify-between gap-2 rounded-xl border p-4 sm:p-5 ${duskWash} ${duskBorder}`}>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">For you</h1>
+          <p className="mt-0.5 text-sm text-[var(--color-text-secondary)]">Posts from people you know and people you might like.</p>
+        </div>
+        <button type="button" className={`grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-[var(--color-surface)] ${duskText}`} aria-label="Refresh feed" onClick={() => void load()}>
+          <RefreshCw aria-hidden="true" size={19} />
+        </button>
+      </header>
+
+      <section className="my-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5 sm:p-4">
+        <label htmlFor="thought" className="font-medium">Write a post</label>
+        <textarea id="thought" value={body} onChange={(e) => setBody(e.target.value)} maxLength={500} rows={3} className="my-2 block w-full resize-y rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-3 text-base placeholder:text-[var(--color-muted)]" placeholder="What’s on your mind?" />
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-[var(--color-muted)]">Visible to members <span aria-hidden="true">·</span> {body.length}/500</span>
+          <Button size="lg" className={duskAction} disabled={busy || !uid || !body.trim()} onClick={publish}>{busy ? 'Posting…' : 'Post'}</Button>
+        </div>
+      </section>
+
+      {error && <p role="alert" className="rounded-lg border border-[var(--color-border)] p-4 text-sm">{error}</p>}
+      {!error && uid && !posts.length && <p className="rounded-lg border border-dashed border-[var(--color-border)] px-4 py-10 text-center text-[var(--color-muted)]">No posts yet. Start the conversation.</p>}
+
+      {!!posts.length && (
+        <div className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+          {posts.map((post) => {
+            const name = names[post.author_id] || 'Member';
+            const isFollowing = following.includes(post.author_id);
+            const liked = likes.includes(post.id);
+            const reposted = reposts.includes(post.id);
+            return (
+              <article key={post.id} className="min-w-0 px-3.5 pb-2 pt-4 sm:px-5 sm:pt-5">
+                <header className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <SocialInitial name={name} className="h-9 w-9 text-sm" />
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{name}</p>
+                      <time className="block text-xs text-[var(--color-muted)]" dateTime={post.created_at}>{new Date(post.created_at).toLocaleString()}</time>
+                    </div>
+                  </div>
+                  {post.author_id !== uid && (
+                    <button type="button" className={`min-h-11 shrink-0 rounded-full px-2.5 text-sm font-medium hover:bg-[var(--color-surface-raised)] ${duskText}`} aria-pressed={isFollowing} onClick={() => void toggle('follow', post.author_id)}>
+                      {isFollowing ? 'Following' : 'Follow'}
+                    </button>
+                  )}
+                </header>
+
+                <p className="py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere] text-base leading-relaxed">{post.body}</p>
+                <div className="flex flex-wrap gap-x-1 sm:gap-x-5">
+                  <button type="button" className={`${actionStyle} ${liked ? duskText : quiet}`} aria-label="Like post" aria-pressed={liked} onClick={() => void toggle('like', post.id)}><Heart aria-hidden="true" size={18} fill={liked ? 'currentColor' : 'none'} /> Like</button>
+                  <button type="button" className={`${actionStyle} ${quiet}`} aria-expanded={thread === post.id} onClick={() => thread === post.id ? setThread(null) : void openThread(post.id)}><MessageCircle aria-hidden="true" size={18} /> Reply</button>
+                  <button type="button" className={`${actionStyle} ${quiet}`} disabled={saving} aria-pressed={reposted} onClick={() => void repost(post.id)}><Repeat2 aria-hidden="true" size={18} /> {reposted ? 'Reposted' : 'Repost'}</button>
+                </div>
+
+                {thread === post.id && (
+                  <section aria-label="Replies" className={`my-3 space-y-3 border-l-2 pl-3 sm:pl-4 ${duskBorder}`}>
+                    {replies.map((item) => (
+                      <div key={item.id}>
+                        <p className="text-sm font-semibold">{names[item.author_id] || 'Member'}</p>
+                        <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-relaxed">{item.body}</p>
+                      </div>
+                    ))}
+                    {!replies.length && <p className="text-sm text-[var(--color-muted)]">No replies yet.</p>}
+                    <label className="block text-sm font-medium" htmlFor={`reply-${post.id}`}>Your reply</label>
+                    <textarea id={`reply-${post.id}`} value={reply} onChange={(e) => setReply(e.target.value)} maxLength={500} rows={2} className="block w-full resize-y rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-3 text-base" />
+                    <Button size="lg" className={duskAction} disabled={saving || !reply.trim()} onClick={() => void sendReply()}>Send reply</Button>
+                  </section>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

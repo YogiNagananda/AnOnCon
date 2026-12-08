@@ -15,6 +15,8 @@ import {
   Users2,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { SocialInitial, duskAction, duskBorder, duskText, duskWash } from '@/components/social/dusk-style';
+
 
 const GROUP_ICONS = ['??', '??', '??', '??', '??', '??', '??', '??', '??', '?', '??', '??'];
 
@@ -92,35 +94,22 @@ export default function GroupsPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-6 antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--color-border)] pb-5">
+      <header className={`flex flex-col justify-between gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:p-5 ${duskWash} ${duskBorder}`}>
         <div>
-          <div className="flex items-center gap-2 font-sans text-xs text-[var(--color-primary)] normal-case tracking-normal mb-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-primary)]" />
-            <span>Find your group</span>
-          </div>
-          <h1 className="text-xl font-medium tracking-tight text-[var(--color-text)]">
-            Groups
-          </h1>
-          <p className="text-xs text-[var(--color-muted)] mt-0.5">
-            Find a group for your interests, study sessions, or campus projects.
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight">Groups</h1>
+          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Find people who share an interest, a class, or a project.</p>
         </div>
-
-        <Button
-          onClick={() => setShowCreate(true)}
-          className="font-sans text-xs self-start sm:self-auto"
-        >
-          <Plus className="h-3.5 w-3.5 mr-1.5" /> Create Group
+        <Button onClick={() => setShowCreate(true)} size="lg" className={`self-start sm:self-auto ${duskAction}`}>
+          <Plus aria-hidden="true" className="mr-1.5 h-4 w-4" /> Create group
         </Button>
-      </div>
+      </header>
 
       {/* My Active Groups */}
       {myGroups.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-sans normal-case tracking-normal text-[var(--color-muted)]">
-              Enrolled Collectives ({myGroups.length})
+            <h2 className="text-base font-semibold tracking-tight">
+              Your groups ({myGroups.length})
             </h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -128,19 +117,17 @@ export default function GroupsPage() {
               <Link
                 key={g.id}
                 href={`/dashboard/groups/${g.id}`}
-                className="flex items-center gap-3 p-3 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-border)]/80 transition-colors shadow-sm group"
+                className="flex items-center gap-3 p-3 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-border)]/80 transition-colors group"
               >
-                <div className="w-10 h-10 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-xl shrink-0 select-none">
-                  {g.icon_url || '??'}
-                </div>
+                <SocialInitial name={g.name} glyph={g.icon_url} className="h-10 w-10 text-lg" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-sm text-[var(--color-text)] truncate group-hover:text-[var(--color-primary)] transition-colors">
+                  <p className="font-semibold text-sm text-[var(--color-text)] truncate group-hover:underline transition-colors">
                     {g.name}
                   </p>
                   <p className="text-xs font-sans text-[var(--color-muted)] flex items-center gap-1.5 mt-0.5">
                     <Users className="h-3 w-3" />
-                    <span>{g.max_members} cap</span>
-                    <span>�</span>
+                    <span>Up to {g.max_members}</span>
+                    <span aria-hidden="true">·</span>
                     {g.is_public ? (
                       <span className="flex items-center gap-1 text-emerald-500">
                         <Globe className="h-3 w-3" /> public
@@ -165,7 +152,8 @@ export default function GroupsPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search groups"
-          className="pl-9 text-xs font-sans bg-[var(--color-surface)]"
+          aria-label="Search groups"
+          className="min-h-11 pl-9 text-base font-sans bg-[var(--color-surface)]"
         />
       </div>
 
@@ -173,7 +161,7 @@ export default function GroupsPage() {
       {loading ? (
         <div className="flex flex-col items-center justify-center py-16 font-sans text-xs text-[var(--color-muted)]">
           <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)] mb-2" />
-          <p>Scanning directory channels...</p>
+          <p>Loading groups…</p>
         </div>
       ) : groups.length === 0 ? (
         <div className="bg-[var(--color-surface)] border border-dashed border-[var(--color-border)] rounded-xl p-12 text-center text-[var(--color-muted)] font-sans">
@@ -181,7 +169,7 @@ export default function GroupsPage() {
           <p className="text-xs normal-case tracking-normal">
             {debouncedSearch
               ? 'No groups match your search'
-              : 'No public circles active yet. Establish the first one.'}
+              : 'No groups to show yet. Create one to get started.'}
           </p>
         </div>
       ) : (
@@ -189,13 +177,11 @@ export default function GroupsPage() {
           {groups.map((g) => (
             <div
               key={g.id}
-              className="p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-border)]/90 transition-colors space-y-3 shadow-sm flex flex-col justify-between"
+              className="p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-border)]/90 transition-colors space-y-3 flex flex-col justify-between"
             >
               <div className="space-y-2">
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-xl shrink-0 select-none">
-                    {g.icon_url || '??'}
-                  </div>
+                  <SocialInitial name={g.name} glyph={g.icon_url} className="h-10 w-10 text-lg" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <h3 className="font-semibold text-sm text-[var(--color-text)] truncate">
@@ -212,7 +198,7 @@ export default function GroupsPage() {
                       )}
                     </div>
                     {g.description && (
-                      <p className="text-xs text-[var(--color-text-secondary)] mt-1 line-clamp-2 leading-relaxed">
+                      <p className="text-sm text-[var(--color-text-secondary)] mt-1 line-clamp-2 leading-relaxed">
                         {g.description}
                       </p>
                     )}
@@ -237,28 +223,26 @@ export default function GroupsPage() {
               <div className="flex items-center justify-between pt-2 border-t border-[var(--color-border)]">
                 <span className="text-xs font-sans text-[var(--color-muted)] flex items-center gap-1">
                   <Users className="h-3 w-3" />
-                  [{g.member_count ?? 0}/{g.max_members}]
+                  {g.member_count ?? 0} / {g.max_members} members
                 </span>
 
                 {g.is_joined ? (
-                  <Link href={`/dashboard/groups/${g.id}`}>
-                    <Button size="sm" variant="outline" className="font-sans text-xs h-7 px-3">
-                      Open group
-                    </Button>
+                  <Link href={`/dashboard/groups/${g.id}`} className={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium hover:bg-[var(--color-surface-raised)] ${duskText}`}>
+                    Open group
                   </Link>
                 ) : (
                   <Button
                     size="sm"
                     onClick={() => handleJoin(g.id)}
                     disabled={joiningId === g.id}
-                    className="font-sans text-xs h-7 px-3"
+                    className={`min-h-11 ${duskAction}`}
                   >
                     {joiningId === g.id ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
                     ) : g.is_public ? (
                       'Join group'
                     ) : (
-                      'Request'
+                      'Request to join'
                     )}
                   </Button>
                 )}
