@@ -21,6 +21,7 @@ import {
   Shield,
   Flag,
   Trash2,
+  Pencil,
   Check,
   CheckCheck,
   Loader2,
@@ -55,6 +56,7 @@ interface MessageItem {
   sender_id: string;
   content: string;
   is_deleted: boolean;
+  edited_at?: string | null;
   delivered_at?: string | null;
   read_at?: string | null;
   created_at: string;
@@ -79,6 +81,10 @@ function ChatConversation({ chatId }: { chatId: string }) {
   const [otherUser, setOtherUser] = useState<(PublicProfile & { age?: number }) | null>(null);
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [reactions, setReactions] = useState<ReactionItem[]>([]);
+  const [messageMenu, setMessageMenu] = useState<string | null>(null);
+  const [messageEdit, setMessageEdit] = useState<{ id: string; content: string } | null>(null);
+  const [changingMessage, setChangingMessage] = useState<string | null>(null);
+  const mutationInFlight = useRef(false);
   const [activeReactionMsgId, setActiveReactionMsgId] = useState<string | null>(null);
   const [pendingMessages, setPendingMessages] = useState<PendingMessage[]>([]);
   const sendInFlight = useRef(false);
@@ -337,25 +343,31 @@ function ChatConversation({ chatId }: { chatId: string }) {
     return grouped;
   }, [reactions]);
 
-  // Delete message
-  async function handleDeleteMessage(msgId: string) {
+  async function changeMessage(messageId: string, content?: string) {
+    if (mutationInFlight.current) return;
+    const isEdit = content !== undefined;
+    mutationInFlight.current = true;
+    setChangingMessage(messageId);
     try {
-      const res = await fetch(`/api/messages/${msgId}`, { method: 'DELETE' });
-      if (!res.ok) {
-        toast.error('Failed to delete message');
-        return;
+      const res = await fetch(`/api/messages/${messageId}`, isEdit ? {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content }),
+      } : { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok || !data.message) throw new Error(data.error || 'Could not update message');
+      const updated: MessageItem = data.message;
+      if (Date.parse(updated.created_at) > clearedAt.current) {
+        setMessages((previous) => mergeMessages(previous, [updated]));
       }
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === msgId
-            ? { ...m, is_deleted: true, content: 'This message was deleted' }
-            : m
-        )
-      );
+      setMessageMenu(null);
+      if (isEdit) setMessageEdit(null);
       window.dispatchEvent(new Event(CHAT_INBOX_REFRESH));
-      toast.success('Message deleted');
-    } catch {
-      toast.error('An error occurred');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not update message');
+    } finally {
+      mutationInFlight.current = false;
+      setChangingMessage(null);
     }
   }
 
@@ -612,6 +624,9 @@ function ChatConversation({ chatId }: { chatId: string }) {
             visibleMessages.map((m) => {
               const pending = 'status' in m ? m as PendingMessage : null;
               const isMe = m.sender_id === currentUserId;
+              const canChange = isMe && !pending && !m.is_deleted;
+              const isEditing = canChange && messageEdit?.id === m.id;
+              const versionIsBusy = changingMessage === m.id;
               const timeStr = new Date(m.created_at).toLocaleTimeString([], {
                 hour: '2-digit',
                 minute: '2-digit',
@@ -644,7 +659,43 @@ function ChatConversation({ chatId }: { chatId: string }) {
                           : 'bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] rounded-bl-sm'
                       }`}
                     >
-                      {m.is_deleted ? (
+                      {isEditing ? (
+                        <form
+                          className="w-52 max-w-full space-y-2"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            const next = messageEdit?.content.trim();
+                            if (!next || versionIsBusy) return;
+                            if (next === m.content) {
+                              setMessageEdit(null);
+                              return;
+                            }
+                            void changeMessage(m.id, next);
+                          }}
+                        >
+                          <textarea
+                            aria-label="Edit message text"
+                            autoFocus
+                            rows={3}
+                            maxLength={4000}
+                            disabled={versionIsBusy}
+                            value={messageEdit?.content ?? ''}
+                            onChange={(event) => setMessageEdit({ id: m.id, content: event.target.value })}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Escape' && !versionIsBusy) setMessageEdit(null);
+                            }}
+                            className="w-full rounded-md p-2 bg-[var(--color-surface)] text-base text-[var(--color-text)]"
+                          />
+                          <div className="flex justify-end gap-1">
+                            <button type="button" disabled={versionIsBusy} onClick={() => setMessageEdit(null)} className="min-h-11 px-2">
+                              Cancel
+                            </button>
+                            <button type="submit" disabled={versionIsBusy || !messageEdit?.content.trim()} className="min-h-11 px-2 font-semibold disabled:opacity-50">
+                              {versionIsBusy ? 'Saving…' : 'Save'}
+                            </button>
+                          </div>
+                        </form>
+                      ) : m.is_deleted ? (
                         <span className="italic opacity-70 text-xs font-sans">
                           Message deleted
                         </span>
@@ -653,6 +704,7 @@ function ChatConversation({ chatId }: { chatId: string }) {
                           {m.content}
                         </p>
                       )}
+                      {!m.is_deleted && m.edited_at && <span className="block mt-1 text-xs opacity-70">Edited</span>}
 
                       {/* Footer for my messages */}
                       {isMe && (
@@ -677,20 +729,55 @@ function ChatConversation({ chatId }: { chatId: string }) {
                               Retry
                             </button>
                           )}
-                          {!m.is_deleted && !pending && (
+                          {canChange && !isEditing && (
                             <button
                               type="button"
-                              onClick={() => handleDeleteMessage(m.id)}
-                              className="opacity-0 group-hover:opacity-100 hover:text-red-300 ml-1 transition-opacity"
-                              title="Delete message"
-                              aria-label="Delete"
+                              onClick={() => setMessageMenu((value) => value === m.id ? null : m.id)}
+                              onKeyDown={(event) => { if (event.key === 'Escape') setMessageMenu(null); }}
+                              aria-expanded={messageMenu === m.id}
+                              aria-controls={`message-actions-${m.id}`}
+                              className="min-h-11 min-w-11 -mr-2 inline-flex items-center justify-center rounded-md hover:bg-black/10 outline-offset-1"
+                              title="Message options"
+                              aria-label="Message options"
                             >
-                              <Trash2 className="h-3 w-3" />
+                              <MoreVertical className="h-4 w-4" />
                             </button>
                           )}
                         </div>
                       )}
                     </div>
+
+                    {canChange && messageMenu === m.id && (
+                      <div
+                        id={`message-actions-${m.id}`}
+                        role="group"
+                        aria-label="Message actions"
+                        onKeyDown={(event) => { if (event.key === 'Escape') setMessageMenu(null); }}
+                        className="mt-1 flex flex-wrap gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-1"
+                      >
+                        <button
+                          type="button"
+                          disabled={changingMessage !== null}
+                          onClick={() => {
+                            setMessageMenu(null);
+                            setMessageEdit({ id: m.id, content: m.content });
+                          }}
+                          className="flex items-center gap-1.5 min-h-11 px-2 text-xs text-[var(--color-text)]"
+                        >
+                          <Pencil className="h-3.5 w-3.5" /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          disabled={changingMessage !== null}
+                          onClick={() => {
+                            if (window.confirm('Delete this message for everyone?')) void changeMessage(m.id);
+                          }}
+                          className="flex items-center gap-1.5 min-h-11 px-2 text-xs text-red-600 dark:text-red-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> {versionIsBusy ? 'Deleting…' : 'Delete'}
+                        </button>
+                      </div>
+                    )}
 
                     {/* Reaction pills & quick picker */}
                     {!m.is_deleted && !pending && (() => {

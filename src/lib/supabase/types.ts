@@ -209,6 +209,7 @@ export interface Database {
           is_deleted: boolean;
           deleted_by_users?: string[] | null;
           delivered_at: string | null;
+          edited_at?: string | null;
           read_at: string | null;
           created_at: string;
           updated_at: string;
@@ -221,6 +222,7 @@ export interface Database {
           is_deleted?: boolean;
           deleted_by_users?: string[] | null;
           delivered_at?: string | null;
+          edited_at?: string | null;
           read_at?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -233,6 +235,7 @@ export interface Database {
           is_deleted?: boolean;
           deleted_by_users?: string[] | null;
           delivered_at?: string | null;
+          edited_at?: string | null;
           read_at?: string | null;
           updated_at?: string;
         };
