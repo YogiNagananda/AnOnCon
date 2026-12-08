@@ -19,6 +19,7 @@ export default function FeedPage() {
   const [body,setBody] = useState('');
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
+  const [loading,setLoading] = useState(true);
   const [reposts,setReposts] = useState<string[]>([]);
   const [replies,setReplies] = useState<Reply[]>([]);
   const [thread,setThread] = useState<string|null>(null);
@@ -26,39 +27,55 @@ export default function FeedPage() {
   const [saving,setSaving] = useState(false);
   const load = useCallback(async () => {
     setError('');
-    const {data:{user}} = await db.auth.getUser();
-    if (!user) { setError('Sign in to see posts.'); return; }
-    setUid(user.id);
-    const {data,error} = await db.from('social_posts').select('*').order('created_at',{ascending:false}).limit(100);
-    if(error) {setError('The feed is not available yet. Apply the social feed database migration.');return;}
-    const rows = (data || []) as Post[];
-    const {data:follows} = await db.from('social_follows').select('following_id').eq('follower_id',user.id);
-    const ids = (follows || []).map(x=>x.following_id as string);
-    setFollowing(ids);
-    const [{data:followers},{data:chats},{data:shares,error:shareError}] = await Promise.all([
-      db.from('social_follows').select('follower_id').eq('following_id',user.id),
-      db.from('chats').select('participant_1,participant_2').eq('is_active',true).or(`participant_1.eq.${user.id},participant_2.eq.${user.id}`),
-      db.from('social_reposts').select('post_id,user_id').order('created_at',{ascending:false}).limit(100),
-    ]);
-    if(shareError){setError('Apply database migration 00021 to enable replies and reposts.');return;}
-    setReposts((shares||[]).filter(x=>x.user_id===user.id).map(x=>x.post_id));
-    const familiar = new Set([...ids,...(followers||[]).map(x=>x.follower_id),...(chats||[]).map(x=>x.participant_1===user.id?x.participant_2:x.participant_1)]);
-    const shared = new Set((shares||[]).filter(x=>familiar.has(x.user_id)).map(x=>x.post_id));
-    const missingShared=[...shared].filter(id=>!rows.some(post=>post.id===id));
-    if(missingShared.length){const {data:sharedPosts}=await db.from('social_posts').select('*').in('id',missingShared);rows.push(...((sharedPosts||[]) as Post[]));}
-    // Reserve every third slot for discovery rather than ranking strangers out.
-    const known = rows.filter(x=>familiar.has(x.author_id)||shared.has(x.id));
-    const discovery = rows.filter(x=>!familiar.has(x.author_id)&&!shared.has(x.id));
-    for(let i=discovery.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[discovery[i],discovery[j]]=[discovery[j],discovery[i]];}
-    const mixed:Post[]=[];
-    while(known.length||discovery.length){const source=mixed.length%3===2?discovery:known;const next=source.shift()||known.shift()||discovery.shift();if(next)mixed.push(next);}
-    setPosts(mixed);
-    if(rows.length) {
-      const {data:profiles} = await db.from('profiles').select('id,display_name').in('id',[...new Set(rows.map(x=>x.author_id))]);
-      setNames(Object.fromEntries((profiles || []).map(x=>[x.id,x.display_name])));
+    setLoading(true);
+    try {
+      const { data: { user } } = await db.auth.getUser();
+      if (!user) { setError('Sign in to see posts.'); return; }
+      setUid(user.id);
+      // These queries depend only on the signed-in user, not on one another.
+      const [postResult, followResult, followerResult, chatResult, shareResult, likeResult] = await Promise.all([
+        db.from('social_posts').select('id,author_id,body,created_at').order('created_at',{ascending:false}).limit(100),
+        db.from('social_follows').select('following_id').eq('follower_id',user.id),
+        db.from('social_follows').select('follower_id').eq('following_id',user.id),
+        db.from('chats').select('participant_1,participant_2').eq('is_active',true).or(`participant_1.eq.${user.id},participant_2.eq.${user.id}`),
+        db.from('social_reposts').select('post_id,user_id').order('created_at',{ascending:false}).limit(100),
+        db.from('social_likes').select('post_id').eq('user_id',user.id),
+      ]);
+      if (postResult.error) { setError('Could not load the feed. Try refreshing.'); return; }
+      if (shareResult.error) { setError('Could not load reposts. Try refreshing.'); return; }
+
+      const rows = [...(postResult.data || [])] as Post[];
+      const ids = (followResult.data || []).map(x=>x.following_id as string);
+      const shares = shareResult.data || [];
+      setFollowing(ids);
+      setLikes((likeResult.data || []).map(x=>x.post_id));
+      setReposts(shares.filter(x=>x.user_id===user.id).map(x=>x.post_id));
+
+      const familiar = new Set([...ids,...(followerResult.data||[]).map(x=>x.follower_id),...(chatResult.data||[]).map(x=>x.participant_1===user.id?x.participant_2:x.participant_1)]);
+      const shared = new Set(shares.filter(x=>familiar.has(x.user_id)).map(x=>x.post_id));
+      const present = new Set(rows.map(post=>post.id));
+      const missingShared = [...shared].filter(id=>!present.has(id));
+      if (missingShared.length) {
+        const { data: sharedPosts } = await db.from('social_posts').select('id,author_id,body,created_at').in('id', missingShared);
+        rows.push(...((sharedPosts||[]) as Post[]));
+      }
+      // Reserve every third slot for discovery rather than ranking strangers out.
+      const known = rows.filter(x=>familiar.has(x.author_id)||shared.has(x.id));
+      const discovery = rows.filter(x=>!familiar.has(x.author_id)&&!shared.has(x.id));
+      for(let i=discovery.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[discovery[i],discovery[j]]=[discovery[j],discovery[i]];}
+      const mixed:Post[]=[];
+      while(known.length||discovery.length){const source=mixed.length%3===2?discovery:known;const next=source.shift()||known.shift()||discovery.shift();if(next)mixed.push(next);}
+      setPosts(mixed);
+      setLoading(false);
+      if (rows.length) {
+        const {data:profiles} = await db.from('profiles').select('id,display_name').in('id',[...new Set(rows.map(x=>x.author_id))]);
+        setNames(previous=>({...previous,...Object.fromEntries((profiles || []).map(x=>[x.id,x.display_name]))}));
+      }
+    } catch {
+      setError('Could not load the feed. Try refreshing.');
+    } finally {
+      setLoading(false);
     }
-    const {data:liked} = await db.from('social_likes').select('post_id').eq('user_id',user.id);
-    setLikes((liked || []).map(x=>x.post_id));
   },[db]);
   useEffect(()=>{void load();},[load]);
   async function publish() {
@@ -121,7 +138,8 @@ export default function FeedPage() {
       </section>
 
       {error && <p role="alert" className="rounded-lg border border-[var(--color-border)] p-4 text-sm">{error}</p>}
-      {!error && uid && !posts.length && <p className="rounded-lg border border-dashed border-[var(--color-border)] px-4 py-10 text-center text-[var(--color-muted)]">No posts yet. Start the conversation.</p>}
+      {!error && loading && !posts.length && <p role="status" className="px-4 py-10 text-center text-sm text-[var(--color-muted)]">Loading posts…</p>}
+      {!error && !loading && uid && !posts.length && <p className="rounded-lg border border-dashed border-[var(--color-border)] px-4 py-10 text-center text-[var(--color-muted)]">No posts yet. Start the conversation.</p>}
 
       {!!posts.length && (
         <div className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
