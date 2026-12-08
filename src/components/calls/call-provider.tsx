@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { createClient } from '@/lib/supabase/client';
 import { CallModal } from './call-modal';
 import { toast } from 'sonner';
+import { CALL_SAFETY_METADATA_KEY, claimFirstCallTip } from '@/lib/calls/call-preferences';
 
 export interface ActiveCallState {
   callId: string;
@@ -24,7 +25,7 @@ interface CallContextType {
   acceptCall: () => Promise<void>;
   declineCall: () => Promise<void>;
   endCall: () => Promise<void>;
-  toggleVideoOptIn: (enabled: boolean) => Promise<void>;
+  toggleVideoOptIn: (enabled: boolean) => Promise<boolean>;
 }
 
 const CallContext = createContext<CallContextType | null>(null);
@@ -38,13 +39,17 @@ export function useCall() {
 export function CallProvider({ children }: { children: React.ReactNode }) {
   const supabase = createClient();
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const safetyTipSeen = useRef<{ userId: string; seen: boolean } | null>(null);
   const [activeCall, setActiveCall] = useState<ActiveCallState | null>(null);
   const activeCallRef = useRef<ActiveCallState | null>(null);
   activeCallRef.current = activeCall;
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) setCurrentUserId(user.id);
+      if (user) {
+        safetyTipSeen.current = { userId: user.id, seen: user.user_metadata?.[CALL_SAFETY_METADATA_KEY] === true };
+        setCurrentUserId(user.id);
+      }
     });
   }, [supabase]);
 
@@ -225,17 +230,44 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     setActiveCall(null);
   }, []);
 
-  // Toggle video opt-in
+  // Show a short tip once per account, with a browser-only fallback if saving fails.
+  const onMediaConnected = useCallback(() => {
+    if (!currentUserId) return;
+    const saved = safetyTipSeen.current;
+    let storage: Storage | undefined;
+    try { storage = window.localStorage; } catch {}
+    if (!claimFirstCallTip(currentUserId, saved?.userId === currentUserId && saved.seen, storage)) return;
+    toast.info('Keep your personal details private', {
+      description: 'End or report a call anytime. If you hear echo from a nearby device, use headphones or lower its speaker volume.',
+      duration: 8500,
+    });
+    // This is only a display preference, never an authorization or privacy control.
+    void supabase.auth.updateUser({ data: { [CALL_SAFETY_METADATA_KEY]: true } })
+      .then(({ data, error }) => {
+        if (!error && data.user?.id === currentUserId) safetyTipSeen.current = { userId: currentUserId, seen: true };
+      }).catch(() => {});
+  }, [currentUserId, supabase]);
+
   const toggleVideoOptIn = useCallback(async (enabled: boolean) => {
-    if (!activeCallRef.current) return;
+    const current = activeCallRef.current;
+    if (!current || current.status !== 'active') return false;
     try {
-      await fetch(`/api/calls/${activeCallRef.current.callId}`, {
+      const res = await fetch(`/api/calls/${current.callId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'toggle_video', video_enabled: enabled }),
       });
+      const data = await res.json();
+      if (!res.ok || !data.call) throw new Error('Failed to update video settings');
+      // Update our own opt-in immediately; the remote participant's flag is synced separately.
+      setActiveCall((previous) => previous?.callId === current.callId ? {
+        ...previous,
+        ...(current.isCaller ? { videoEnabledCaller: enabled } : { videoEnabledReceiver: enabled }),
+      } : previous);
+      return true;
     } catch {
       toast.error('Failed to update video settings');
+      return false;
     }
   }, []);
 
@@ -259,6 +291,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
           onDecline={declineCall}
           onEnd={endCall}
           onToggleVideo={toggleVideoOptIn}
+          onMediaConnected={onMediaConnected}
         />
       )}
     </CallContext.Provider>

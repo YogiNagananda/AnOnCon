@@ -6,7 +6,7 @@ import { Room, RoomEvent, Track, RemoteTrack } from 'livekit-client';
 import type { ActiveCallState } from './call-provider';
 import { findCallSpeaker, microphoneFailure } from '@/lib/calls/audio-devices';
 import { ReportModal } from '@/components/safety/report-modal';
-import { CallSafetyModal } from '@/components/safety/call-safety-modal';
+import { CALL_AUDIO_CAPTURE, canCaptureCallVideo, getCallAudioProcessing } from '@/lib/calls/call-preferences';
 import {
   Phone,
   PhoneOff,
@@ -15,7 +15,6 @@ import {
   Video,
   VideoOff,
   ShieldAlert,
-  AlertTriangle,
   Loader2,
   Clock,
   Radio,
@@ -28,7 +27,8 @@ interface CallModalProps {
   onAccept: () => Promise<void>;
   onDecline: () => Promise<void>;
   onEnd: () => Promise<void>;
-  onToggleVideo: (enabled: boolean) => Promise<void>;
+  onToggleVideo: (enabled: boolean) => Promise<boolean>;
+  onMediaConnected: () => void;
 }
 
 export function CallModal({
@@ -37,6 +37,7 @@ export function CallModal({
   onDecline,
   onEnd,
   onToggleVideo,
+  onMediaConnected,
 }: CallModalProps) {
   const [duration, setDuration] = useState(0);
   const [isMuted, setIsMuted] = useState(true);
@@ -50,17 +51,21 @@ export function CallModal({
   const [audioOutputLabel, setAudioOutputLabel] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [showReportModal, setShowReportModal] = useState(false);
-  const [showCallSafetyPrompt, setShowCallSafetyPrompt] = useState(false);
+  const [showVideoPrecaution, setShowVideoPrecaution] = useState(false);
+  const [cameraConfirmed, setCameraConfirmed] = useState(false);
+  const [videoBusy, setVideoBusy] = useState(false);
+  const [audioProcessing, setAudioProcessing] = useState<ReturnType<typeof getCallAudioProcessing>>(null);
   const [connecting, setConnecting] = useState(false);
   const [livekitError, setLivekitError] = useState<string | null>(null);
 
   // Video opt-in
   const myVideoOptIn = call.isCaller ? call.videoEnabledCaller : call.videoEnabledReceiver;
   const partnerVideoOptIn = call.isCaller ? call.videoEnabledReceiver : call.videoEnabledCaller;
-  const bothVideoEnabled = call.videoEnabledCaller && call.videoEnabledReceiver;
+  const bothVideoEnabled = canCaptureCallVideo(cameraConfirmed, myVideoOptIn, partnerVideoOptIn);
 
   // LiveKit refs
   const roomRef = useRef<Room | null>(null);
+  const wantsCamera = useRef(false);
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const audioContainerRef = useRef<HTMLDivElement>(null);
@@ -93,6 +98,10 @@ export function CallModal({
     return () => clearInterval(interval);
   }, [call.status]);
 
+  useEffect(() => {
+    if (call.status === 'active' && roomReady && remoteConnected) onMediaConnected();
+  }, [call.status, roomReady, remoteConnected, onMediaConnected]);
+
   // Connect to the configured media room, then publish the microphone.
   useEffect(() => {
     if (call.status !== 'active') return;
@@ -110,6 +119,7 @@ export function CallModal({
       setIsMuted(true);
       setMicBusy(false);
       setMicError(null);
+      setAudioProcessing(null);
       setAudioBlocked(false);
       setSpeakerActive(false);
       setAudioOutputLabel(null);
@@ -130,7 +140,7 @@ export function CallModal({
           return;
         }
 
-        const nextRoom = new Room({ adaptiveStream: true, dynacast: true });
+        const nextRoom = new Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: CALL_AUDIO_CAPTURE });
         room = nextRoom;
         roomRef.current = nextRoom;
 
@@ -189,7 +199,10 @@ export function CallModal({
         try {
           const publication = await nextRoom.localParticipant.setMicrophoneEnabled(true);
           if (!publication) throw new Error('No microphone was published');
-          if (isCurrent()) setIsMuted(false);
+          if (isCurrent()) {
+            setIsMuted(false);
+            setAudioProcessing(getCallAudioProcessing(publication.audioTrack?.mediaStreamTrack));
+          }
         } catch (error) {
           if (isCurrent()) setMicError(microphoneFailure(error));
         } finally {
@@ -227,7 +240,10 @@ export function CallModal({
     try {
       const publication = await room.localParticipant.setMicrophoneEnabled(enable);
       if (enable && !publication) throw new Error('No microphone was published');
-      if (roomRef.current === room) setIsMuted(!enable);
+      if (roomRef.current === room) {
+        setIsMuted(!enable);
+        setAudioProcessing(enable ? getCallAudioProcessing(publication?.audioTrack?.mediaStreamTrack) : null);
+      }
     } catch (error) {
       if (roomRef.current === room) setMicError(
         enable ? microphoneFailure(error) : 'The microphone could not be muted. Try again or end the call.'
@@ -293,15 +309,44 @@ export function CallModal({
     }
   }
 
+  async function confirmVideo() {
+    if (videoBusy) return;
+    setShowVideoPrecaution(false);
+    setVideoBusy(true);
+    // Do not authorize local capture until this deliberate confirmation is accepted.
+    const accepted = await onToggleVideo(true).finally(() => setVideoBusy(false));
+    if (accepted) setCameraConfirmed(true);
+  }
+
+  async function handleVideoButton() {
+    if (videoBusy) return;
+    if (!cameraConfirmed) {
+      setShowVideoPrecaution((value) => !value);
+      return;
+    }
+    // Stop local capture without waiting for the signaling request.
+    wantsCamera.current = false;
+    setCameraConfirmed(false);
+    setShowVideoPrecaution(false);
+    setVideoBusy(true);
+    await onToggleVideo(false).finally(() => setVideoBusy(false));
+  }
+
   // Camera activation still requires mutual opt-in; run again once media connects.
   useEffect(() => {
     const room = roomRef.current;
+    wantsCamera.current = call.status === 'active' && roomReady && bothVideoEnabled;
     if (call.status !== 'active' || !roomReady || !room) return;
     let cancelled = false;
 
     async function syncVideo(activeRoom: Room) {
       try {
         const publication = await activeRoom.localParticipant.setCameraEnabled(bothVideoEnabled);
+        // Permission prompts can outlast an opt-out. Stop a late camera publication too.
+        if (bothVideoEnabled && (roomRef.current !== activeRoom || !wantsCamera.current)) {
+          await activeRoom.localParticipant.setCameraEnabled(false);
+          return;
+        }
         if (cancelled || roomRef.current !== activeRoom) return;
         if (bothVideoEnabled) {
           if (publication?.videoTrack && localVideoRef.current) {
@@ -369,13 +414,7 @@ export function CallModal({
 
             <button
               type="button"
-              onClick={() => {
-                if (!localStorage.getItem('anon_has_seen_call_safety_tips')) {
-                  setShowCallSafetyPrompt(true);
-                } else {
-                  onAccept();
-                }
-              }}
+              onClick={() => void onAccept()}
               className="flex flex-col items-center gap-1.5 group"
             >
               <div className="w-12 h-12 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-md transition-colors active:scale-95">
@@ -387,16 +426,7 @@ export function CallModal({
             </button>
           </div>
 
-          {showCallSafetyPrompt && (
-            <CallSafetyModal
-              forceOpen={showCallSafetyPrompt}
-              onConfirm={() => {
-                setShowCallSafetyPrompt(false);
-                onAccept();
-              }}
-              onCancel={() => setShowCallSafetyPrompt(false)}
-            />
-          )}
+
         </div>
       </div>
     );
@@ -450,12 +480,6 @@ export function CallModal({
       <div ref={audioContainerRef} className="hidden" />
 
       <div className="w-full max-w-xl h-[85vh] sm:h-[80vh] flex flex-col rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-2xl overflow-hidden relative">
-        {/* Safety Warning Banner */}
-        <div className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2.5 text-center text-xs font-sans text-amber-500 flex items-center justify-center gap-2">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          <span>Keep it anonymous. Never share personal identity, contacts, or money.</span>
-        </div>
-
         {livekitError && (
           <div className="bg-[var(--color-surface-raised)] border-b border-[var(--color-border)] px-4 py-2 text-center text-xs font-sans text-[var(--color-muted)]">
             <p role="alert">{livekitError}</p>
@@ -538,15 +562,15 @@ export function CallModal({
                   Voice call
                 </p>
                 <p className="text-xs text-[var(--color-muted)] leading-relaxed">
-                  {myVideoOptIn && !partnerVideoOptIn
-                    ? 'Your camera is armed. Waiting for partner camera opt-in.'
-                    : !myVideoOptIn && partnerVideoOptIn
-                    ? 'Peer requested mutual camera feed. Enable camera to accept.'
+                  {cameraConfirmed && myVideoOptIn && !partnerVideoOptIn
+                    ? 'Your camera is off while you wait for the other person to agree.'
+                    : !cameraConfirmed && partnerVideoOptIn
+                    ? 'The other person requested video. Review the camera tips before deciding.'
                     : 'Video requires both participants to opt in.'}
                 </p>
               </div>
 
-              {myVideoOptIn && !partnerVideoOptIn && (
+              {cameraConfirmed && myVideoOptIn && !partnerVideoOptIn && (
                 <div className="flex items-center gap-2 px-3 py-1 rounded-md bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-primary)] font-sans text-xs">
                   <Loader2 className="h-3 w-3 animate-spin" />
                   <span>Waiting for the other person to enable video.</span>
@@ -555,6 +579,39 @@ export function CallModal({
             </div>
           )}
         </div>
+
+        {showVideoPrecaution && (
+          <div role="group" aria-label="Camera safety" id="call-camera-precaution"
+            className="px-4 py-3 bg-[var(--color-surface-raised)] border-t border-[var(--color-border)] space-y-2">
+            <p className="text-sm font-medium">Before turning on your camera</p>
+            <p className="text-xs text-[var(--color-muted)]">
+              Check your background for faces, names, and personal details. Your camera stays off unless you both agree.
+            </p>
+            <div className="flex justify-end gap-2 text-xs">
+              <button type="button" className="min-h-11 rounded-md px-3" onClick={() => setShowVideoPrecaution(false)}>
+                Not now
+              </button>
+              <button type="button" className="min-h-11 rounded-md px-3 bg-[var(--color-primary)] text-[var(--color-primary-foreground)]" onClick={() => void confirmVideo()}>
+                Allow video
+              </button>
+            </div>
+          </div>
+        )}
+
+        {roomReady && (
+          <details className="px-4 py-2 border-t border-[var(--color-border)] text-xs text-[var(--color-muted)]">
+            <summary className="cursor-pointer">Audio &amp; echo help</summary>
+            <p className="mt-1">
+              {isMuted ? 'Microphone is muted.' : audioProcessing ? [
+                audioProcessing.echoCancellation === null ? 'Echo cancellation is not reported.' :
+                  `Echo cancellation is ${audioProcessing.echoCancellation ? 'on' : 'off'}.`,
+                audioProcessing.noiseSuppression === null ? 'Noise suppression is not reported.' :
+                  `Noise suppression is ${audioProcessing.noiseSuppression ? 'on' : 'off'}.`,
+              ].join(' ') : 'This browser has not reported its audio processing settings.'}
+              {' '}Testing on devices next to each other? Use headphones or mute one nearby microphone.
+            </p>
+          </details>
+        )}
 
         {/* Bottom Control Bar */}
         <div className="p-4 bg-[var(--color-surface-raised)] border-t border-[var(--color-border)] flex items-center justify-between">
@@ -606,20 +663,23 @@ export function CallModal({
             {/* Video Toggle */}
             <button
               type="button"
-              onClick={() => onToggleVideo(!myVideoOptIn)}
-              className={`w-11 h-11 rounded-lg flex items-center justify-center transition-colors ${
-                myVideoOptIn
+              onClick={() => void handleVideoButton()}
+              disabled={!roomReady || videoBusy}
+              aria-expanded={showVideoPrecaution}
+              aria-controls={showVideoPrecaution ? 'call-camera-precaution' : undefined}
+              className={`w-11 h-11 rounded-lg flex items-center justify-center transition-colors disabled:opacity-40 ${
+                cameraConfirmed
                   ? 'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] shadow-sm'
                   : 'bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-bg)]'
               }`}
               title={
-                myVideoOptIn
+                cameraConfirmed
                   ? 'Turn camera off'
                   : 'Turn camera on (both users must opt in)'
               }
-              aria-label="Toggle Video"
+              aria-label={cameraConfirmed ? 'Turn camera off' : 'Turn camera on'}
             >
-              {myVideoOptIn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
+              {cameraConfirmed ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
             </button>
 
             {/* End Call Button */}
