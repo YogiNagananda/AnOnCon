@@ -2,6 +2,7 @@ import { after, NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { filterMessageContent } from '@/lib/safety/messageFilter';
 import { checkRateLimit } from '@/lib/security/rateLimit';
+import { getSendChatAccess } from '@/lib/chat/send-access';
 
 export async function GET(
   request: NextRequest,
@@ -158,37 +159,11 @@ export async function POST(
       return NextResponse.json({ error: 'Message content cannot be empty' }, { status: 400 });
     }
 
-    // Verify chat
-    const { data: chat, error: chatError } = await supabase
-      .from('chats')
-      .select('*')
-      .eq('id', chatId)
-      .eq('is_active', true)
-      .single();
-
-    if (chatError || !chat) {
-      return NextResponse.json({ error: 'Chat not found or inactive' }, { status: 404 });
-    }
-
-    if (chat.participant_1 !== user.id && chat.participant_2 !== user.id) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
-    const otherUserId = chat.participant_1 === user.id ? chat.participant_2 : chat.participant_1;
-
-    // Check block
-    const { data: blocked, error: blockError } = await supabase.rpc('is_blocked', {
-      user1: user.id,
-      user2: otherUserId,
-    });
-    if (blockError) return NextResponse.json({ error: 'Failed to check chat access' }, { status: 500 });
-
-    if (blocked) {
-      return NextResponse.json({ error: 'Cannot send message to this user' }, { status: 403 });
-    }
+    const access = await getSendChatAccess(supabase, chatId, user.id);
+    if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
     // Automated server-side content filter (bad words & 24h link/phone/email block)
-    const filterCheck = filterMessageContent(content, chat.created_at);
+    const filterCheck = filterMessageContent(content, access.createdAt);
     if (!filterCheck.allowed) {
       return NextResponse.json({
         error: filterCheck.friendlyMessage,

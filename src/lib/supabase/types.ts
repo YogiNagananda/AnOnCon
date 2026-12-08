@@ -762,6 +762,10 @@ export interface Database {
     };
     Functions: {
       is_blocked: { Args: { user1: string; user2: string }; Returns: boolean };
+      get_chat_access: {
+        Args: { target_chat_id: string };
+        Returns: { chat_id: string; participant_1: string; participant_2: string; created_at: string; blocked: boolean }[];
+      };
     };
     Enums: {
       [_ in never]: never;
