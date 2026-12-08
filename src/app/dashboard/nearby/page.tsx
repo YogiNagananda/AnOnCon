@@ -3,20 +3,16 @@
 import { avatarGlyph } from '@/lib/avatars';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { SendRequestModal } from '@/components/requests/send-request-modal';
+import { EventZoneDirectory } from '@/components/events/event-zone-directory';
 import {
   MapPin,
   RefreshCw,
   Users,
-  Plus,
-  Key,
-  Calendar,
   Clock,
   Loader2,
-  ArrowRight,
   EyeOff,
   Radio,
   UserPlus,
@@ -48,24 +44,10 @@ interface NearbyUser {
   last_seen_at: string;
 }
 
-interface EventZone {
-  id: string;
-  name: string;
-  description: string | null;
-  radius_meters: number;
-  join_code: string;
-  organizer_id: string;
-  is_active: boolean;
-  member_count: number;
-  is_joined: boolean;
-  is_organizer: boolean;
-  starts_at: string | null;
-  ends_at: string | null;
-}
-
 export default function NearbyPage() {
-  const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'nearby' | 'zones'>('nearby');
+  const requestedTab = useSearchParams().get('tab');
+  const [selectedTab, setActiveTab] = useState<'nearby' | 'zones' | null>(null);
+  const activeTab = selectedTab ?? (requestedTab === 'zones' ? 'zones' : 'nearby');
 
   // Nearby Mode State
   const [isNearbyActive, setIsNearbyActive] = useState(false);
@@ -82,13 +64,6 @@ export default function NearbyPage() {
   const nearbyRequest = useRef<AbortController | null>(null);
   const isNearbyViewActive = useRef(false);
   const [targetUser, setTargetUser] = useState<NearbyUser | null>(null);
-
-  // Event Zones State
-  const [zones, setZones] = useState<EventZone[]>([]);
-  const [loadingZones, setLoadingZones] = useState(false);
-  const [joinCodeInput, setJoinCodeInput] = useState('');
-  const [joiningZone, setJoiningZone] = useState(false);
-  const [showCreateZone, setShowCreateZone] = useState(false);
 
   // Reuse the active, fuzzed server-side location. A page load never calls GPS.
   useEffect(() => {
@@ -262,57 +237,6 @@ export default function NearbyPage() {
     };
   }, [activeTab, isNearbyActive, fetchNearbyUsers]);
 
-  const fetchZones = useCallback(async () => {
-    setLoadingZones(true);
-    try {
-      const res = await fetch('/api/nearby/zones');
-      const data = await res.json();
-      if (res.ok) setZones(data.zones || []);
-    } catch {
-      toast.error('Failed to load event zones');
-    } finally {
-      setLoadingZones(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (activeTab === 'zones') fetchZones();
-  }, [activeTab, fetchZones]);
-
-  async function handleJoinByCode(e: React.FormEvent) {
-    e.preventDefault();
-    if (!joinCodeInput.trim()) return;
-
-    setJoiningZone(true);
-    try {
-      const targetZone = zones.find(
-        (z) => z.join_code.toUpperCase() === joinCodeInput.trim().toUpperCase()
-      );
-      if (!targetZone) {
-        toast.error('No active event zone located with this join code');
-        return;
-      }
-
-      const res = await fetch(`/api/nearby/zones/${targetZone.id}/join`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ join_code: joinCodeInput.trim().toUpperCase() }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'Failed to enter event zone');
-        return;
-      }
-
-      toast.success('You joined the event');
-      router.push(`/dashboard/nearby/zones/${targetZone.id}`);
-    } catch {
-      toast.error('Error connecting to event zone');
-    } finally {
-      setJoiningZone(false);
-    }
-  }
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-6 antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
@@ -611,130 +535,7 @@ export default function NearbyPage() {
       )}
 
       {/* ���������������� TAB 2: EVENT ZONES ���������������� */}
-      {activeTab === 'zones' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <form
-              onSubmit={handleJoinByCode}
-              className="sm:col-span-2 flex items-center gap-2 p-1.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)]"
-            >
-              <div className="pl-2 text-[var(--color-muted)]">
-                <Key className="h-3.5 w-3.5" />
-              </div>
-              <Input
-                value={joinCodeInput}
-                onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-                placeholder="Enter 6-char zone code (e.g. FEST26)..."
-                maxLength={10}
-                className="border-0 bg-transparent focus-visible:ring-0 shadow-none font-sans normal-case text-xs h-8"
-              />
-              <Button
-                type="submit"
-                size="sm"
-                disabled={!joinCodeInput.trim() || joiningZone}
-                className="font-sans text-xs px-3 h-8 shrink-0"
-              >
-                {joiningZone ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Enter Zone'}
-              </Button>
-            </form>
-
-            <Button
-              onClick={() => setShowCreateZone(true)}
-              className="font-sans text-xs flex items-center justify-center gap-2 h-auto py-2.5"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Create Event Zone</span>
-            </Button>
-          </div>
-
-          {loadingZones ? (
-            <div className="flex flex-col items-center justify-center py-16 font-sans text-xs text-[var(--color-muted)]">
-              <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)] mb-2" />
-              <p>Scanning campus event zones...</p>
-            </div>
-          ) : zones.length === 0 ? (
-            <div className="text-center py-16 rounded-xl border border-dashed border-[var(--color-border)] p-6 space-y-2 font-sans text-[var(--color-muted)]">
-              <Calendar className="h-8 w-8 mx-auto opacity-40" />
-              <p className="text-xs normal-case tracking-normal">No active event zones in session</p>
-              <p className="text-xs text-[var(--color-muted)]">
-                Hosting a college fest or meetup? Create an event zone with a geofence.
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {zones.map((z) => (
-                <div
-                  key={z.id}
-                  className="p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-border)]/90 transition-colors space-y-3 shadow-sm flex flex-col justify-between"
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="font-medium text-sm text-[var(--color-text)]">
-                          {z.name}
-                        </h3>
-                        {z.description && (
-                          <p className="text-xs text-[var(--color-text-secondary)] mt-0.5 line-clamp-2 leading-relaxed">
-                            {z.description}
-                          </p>
-                        )}
-                      </div>
-
-                      <span className="shrink-0 font-sans text-xs px-2 py-0.5 rounded bg-[var(--color-surface-raised)] text-[var(--color-primary)] border border-[var(--color-border)] font-medium">
-                        {z.join_code}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3 text-xs font-sans text-[var(--color-muted)]">
-                      <span className="flex items-center gap-1">
-                        <Users className="h-3 w-3" />
-                        [{z.member_count} present]
-                      </span>
-                      <span>�</span>
-                      <span className="flex items-center gap-1">
-                        <MapPin className="h-3 w-3" />
-                        {z.radius_meters >= 1000
-                          ? `${z.radius_meters / 1000} km`
-                          : `${z.radius_meters} m`}{' '}
-                        geofence
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 flex justify-between items-center border-t border-[var(--color-border)] font-sans">
-                    <span className="text-xs text-emerald-500 flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      active
-                    </span>
-
-                    <Link href={`/dashboard/nearby/zones/${z.id}`}>
-                      <Button
-                        size="sm"
-                        variant={z.is_joined ? 'primary' : 'outline'}
-                        className="text-xs h-7 px-3 font-sans"
-                      >
-                        {z.is_joined ? 'Enter Zone' : 'View event'}
-                        <ArrowRight className="h-3 w-3 ml-1" />
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Create Event Zone Modal */}
-      {showCreateZone && (
-        <CreateZoneModal
-          onClose={() => setShowCreateZone(false)}
-          onCreated={(newZone) => {
-            setShowCreateZone(false);
-            router.push(`/dashboard/nearby/zones/${newZone.id}`);
-          }}
-        />
-      )}
+      {activeTab === 'zones' && <EventZoneDirectory />}
 
       {/* Send Connection Request Modal */}
       {targetUser && (
@@ -788,164 +589,3 @@ function LocationHelp({ issue }: { issue: LocationIssue }) {
     </div>
   );
 }
-
-function CreateZoneModal({
-  onClose,
-  onCreated,
-}: {
-  onClose: () => void;
-  onCreated: (zone: any) => void;
-}) {
-  const [name, setName] = useState('');
-  const [desc, setDesc] = useState('');
-  const [radius, setRadius] = useState(500);
-  const [code, setCode] = useState('');
-  const [hours, setHours] = useState(6);
-  const [loading, setLoading] = useState(false);
-
-  const [locationIssue, setLocationIssue] = useState<LocationIssue | null>(null);
-
-  async function handleCreate(e: React.FormEvent) {
-    e.preventDefault();
-    if (loading || !name.trim()) return;
-    setLoading(true);
-    setLocationIssue(null);
-    try {
-      const pos = await getBrowserLocation(getBrowserLocationContext(), true);
-      const endsAt = new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
-      const res = await fetch('/api/nearby/zones', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.trim(),
-          description: desc.trim() || null,
-          latitude: pos.lat,
-          longitude: pos.lon,
-          radius_meters: radius,
-          join_code: code.trim().toUpperCase() || undefined,
-          ends_at: endsAt,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'Failed to create zone');
-        return;
-      }
-      toast.success('Event zone created!');
-      onCreated(data.zone);
-    } catch (error) {
-      if (error instanceof BrowserLocationError) setLocationIssue(error.issue);
-      else toast.error('Failed to create zone');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-md rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] p-6 shadow-2xl space-y-4 antialiased">
-        <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-3">
-          <h2 className="text-base font-semibold text-[var(--color-text)]">
-            Create Event Zone
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-[var(--color-muted)] hover:text-[var(--color-text)] font-sans text-xs"
-          >
-            [ esc ]
-          </button>
-        </div>
-
-        <form onSubmit={handleCreate} className="space-y-4">
-          {locationIssue && <LocationHelp issue={locationIssue} />}
-          <div>
-            <label className="text-xs font-sans normal-case text-[var(--color-muted)] block mb-1">
-              Event name *
-            </label>
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Campus Tech Fest 2026"
-              maxLength={80}
-              required
-              className="font-sans text-xs"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-sans normal-case text-[var(--color-muted)] block mb-1">
-              Description
-            </label>
-            <textarea
-              value={desc}
-              onChange={(e) => setDesc(e.target.value)}
-              placeholder="Event activities, hall numbers, details..."
-              rows={2}
-              maxLength={300}
-              className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs text-[var(--color-text)] resize-none focus:outline-none"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 font-sans">
-            <div>
-              <label className="text-xs normal-case text-[var(--color-muted)] block mb-1">
-                Geofence Radius
-              </label>
-              <select
-                value={radius}
-                onChange={(e) => setRadius(Number(e.target.value))}
-                className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs text-[var(--color-text)]"
-              >
-                <option value={200}>200 m (Auditorium)</option>
-                <option value={500}>500 m (Building)</option>
-                <option value={1000}>1 km (Campus)</option>
-                <option value={2000}>2 km (Max area)</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="text-xs normal-case text-[var(--color-muted)] block mb-1">
-                Active Duration
-              </label>
-              <select
-                value={hours}
-                onChange={(e) => setHours(Number(e.target.value))}
-                className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs text-[var(--color-text)]"
-              >
-                <option value={2}>2 Hours</option>
-                <option value={6}>6 Hours</option>
-                <option value={12}>12 Hours</option>
-                <option value={24}>24 Hours</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="text-xs font-sans normal-case text-[var(--color-muted)] block mb-1">
-              Custom Join Code (Optional)
-            </label>
-            <Input
-              value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="Leave empty for auto-generated 6-char code"
-              maxLength={8}
-              className="font-sans normal-case text-xs"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2 border-t border-[var(--color-border)] font-sans text-xs">
-            <Button variant="ghost" size="sm" type="button" onClick={onClose} disabled={loading}>
-              Cancel
-            </Button>
-            <Button size="sm" type="submit" disabled={loading || !name.trim()}>
-              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
-              Create event zone
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-

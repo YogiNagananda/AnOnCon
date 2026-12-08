@@ -1,92 +1,46 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient, createAdminClient } from '@/lib/supabase/server';
-import { calculateDistanceMeters } from '@/lib/location/fuzzing';
+import { isZoneId, isZoneInvite, isZonePasskey, verifyZonePasskey } from '@/lib/event-zones/inputs';
+import { getZoneSession, zoneError, zoneOutcomeError } from '@/lib/event-zones/server';
+import { checkRateLimit } from '@/lib/security/rateLimit';
 
 type Params = { params: Promise<{ id: string }> };
 
-// POST /api/nearby/zones/:id/join — join zone via join code OR geofence proximity
 export async function POST(request: NextRequest, { params }: Params) {
   try {
-    const { id: zoneId } = await params;
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const session = await getZoneSession();
+    if (session.response) return session.response;
+    const { id } = await params;
+    if (!isZoneId(id)) return zoneOutcomeError('not_found');
+    const rate = checkRateLimit(`event-zone-join:${session.userId}`, 'discovery');
+    if (!rate.success) return NextResponse.json({ error: 'Too many attempts. Try again shortly.' }, {
+      status: 429, headers: { 'Retry-After': String(rate.resetSeconds) },
+    });
 
-    const body = await request.json().catch(() => ({}));
-    const { join_code, latitude, longitude } = body;
+    const body: unknown = await request.json().catch(() => ({}));
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return zoneError('Invalid join request', 400);
+    const { invite_token, passkey, join_code } = body as Record<string, unknown>;
+    if (join_code !== undefined) return zoneOutcomeError('invalid_invite'); // public legacy codes are no longer valid
+    if (invite_token !== undefined && !isZoneInvite(invite_token)) return zoneOutcomeError('invalid_invite');
+    if (invite_token === undefined && passkey !== undefined && !isZonePasskey(passkey)) return zoneOutcomeError('invalid_passkey');
 
-    const admin = await createAdminClient();
-
-    const { data: zone, error } = await admin
-      .from('event_zones')
-      .select('*')
-      .eq('id', zoneId)
-      .single();
-
-    if (error || !zone || !zone.is_active) {
-      return NextResponse.json({ error: 'Event zone not found or inactive' }, { status: 404 });
+    // Scrypt runs in the API, with only a verified hash accepted by the
+    // service-only SQL. The transaction rechecks it against the locked zone.
+    let verifiedHash: string | undefined;
+    if (invite_token === undefined && isZonePasskey(passkey)) {
+      const { data: zone, error } = await session.admin.from('event_zone_admission').select('passkey_hash').eq('zone_id', id).maybeSingle();
+      if (error) return zoneError('Could not check the event passkey', 500);
+      if (zone?.passkey_hash && await verifyZonePasskey(passkey, zone.passkey_hash)) verifiedHash = zone.passkey_hash;
     }
 
-    if (zone.ends_at && new Date(zone.ends_at) < new Date()) {
-      return NextResponse.json({ error: 'This event zone has ended' }, { status: 410 });
-    }
-
-    // Check if user is banned from this zone
-    const { data: existing } = await admin
-      .from('event_zone_members')
-      .select('id, is_banned')
-      .eq('zone_id', zoneId)
-      .eq('user_id', user.id)
-      .maybeSingle();
-
-    if (existing?.is_banned) {
-      return NextResponse.json({ error: 'You are banned from this event zone' }, { status: 403 });
-    }
-
-    if (existing) {
-      return NextResponse.json({ success: true, message: 'Already a member' });
-    }
-
-    // Validation: Either matching join_code OR user is inside the geofence radius
-    let canJoin = false;
-
-    if (join_code && join_code.trim().toUpperCase() === zone.join_code.toUpperCase()) {
-      canJoin = true;
-    } else if (latitude !== undefined && longitude !== undefined && typeof zone.center === 'string') {
-      const match = zone.center.match(/POINT\(([^ ]+) ([^)]+)\)/);
-      if (match) {
-        const centerLon = parseFloat(match[1]);
-        const centerLat = parseFloat(match[2]);
-        const distance = calculateDistanceMeters(Number(latitude), Number(longitude), centerLat, centerLon);
-        if (distance <= zone.radius_meters) {
-          canJoin = true;
-        }
-      }
-    }
-
-    if (!canJoin) {
-      return NextResponse.json({
-        error: 'Invalid join code or you are outside the event geofence',
-      }, { status: 400 });
-    }
-
-    // Insert membership
-    const { error: insertErr } = await admin
-      .from('event_zone_members')
-      .insert({
-        zone_id: zoneId,
-        user_id: user.id,
-        is_banned: false,
-      });
-
-    if (insertErr) {
-      console.error('Zone join error:', insertErr);
-      return NextResponse.json({ error: 'Failed to join event zone' }, { status: 500 });
-    }
-
-    return NextResponse.json({ success: true, message: 'Joined event zone!' });
-  } catch (err: any) {
-    console.error('POST /api/nearby/zones/:id/join error:', err);
-    return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 });
+    const { data: status, error } = await session.admin.rpc('join_event_zone', {
+      p_zone: id, p_actor: session.userId,
+      ...(isZoneInvite(invite_token) ? { p_invite: invite_token } : {}),
+      ...(verifiedHash ? { p_verified_hash: verifiedHash } : {}),
+    });
+    if (error) return error.message === 'zone_full' ? zoneOutcomeError('full') : zoneOutcomeError(null);
+    if (status !== 'joined' && status !== 'requested') return zoneOutcomeError(status);
+    return NextResponse.json({ status }, { status: status === 'requested' ? 202 : 200 });
+  } catch {
+    return zoneOutcomeError(null);
   }
 }

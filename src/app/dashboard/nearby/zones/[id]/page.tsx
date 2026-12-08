@@ -3,20 +3,21 @@
 import { avatarGlyph } from '@/lib/avatars';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { EventZoneJoin } from '@/components/events/event-zone-join';
+import { EventInvite, EventJoinRequests } from '@/components/events/event-host-tools';
+import { EVENT_DIRECTORY_URL, eventStatus, formatEventTime, venueMapUrl, type EventZone } from '@/lib/events/zones';
 import { SendRequestModal } from '@/components/requests/send-request-modal';
 import {
   ArrowLeft,
   Users,
   MapPin,
-  Key,
   Clock,
   ShieldAlert,
   UserMinus,
   LogOut,
   Loader2,
-  Copy,
-  Check,
   MoreVertical,
   UserPlus,
 } from 'lucide-react';
@@ -34,85 +35,56 @@ interface ZoneMember {
   joined_at: string;
 }
 
-interface ZoneDetails {
-  id: string;
-  name: string;
-  description: string | null;
-  radius_meters: number;
-  join_code: string;
-  organizer_id: string;
-  is_active: boolean;
-  starts_at: string | null;
-  ends_at: string | null;
-  created_at: string;
-}
-
 export default function EventZoneDetailPage() {
   const params = useParams();
   const zoneId = params.id as string;
   const router = useRouter();
 
-  const [zone, setZone] = useState<ZoneDetails | null>(null);
+  const [zone, setZone] = useState<EventZone | null>(null);
   const [members, setMembers] = useState<ZoneMember[]>([]);
   const [isOrganizer, setIsOrganizer] = useState(false);
   const [isMember, setIsMember] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [copiedCode, setCopiedCode] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [targetUser, setTargetUser] = useState<ZoneMember | null>(null);
   const [selectedMember, setSelectedMember] = useState<ZoneMember | null>(null);
 
-  const loadZone = useCallback(async () => {
+  const loadZone = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch(`/api/nearby/zones/${zoneId}`);
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'Failed to enter event zone');
-        router.push('/dashboard/nearby');
-        return;
-      }
-      setZone(data.zone);
-      setMembers(data.members || []);
-      setIsOrganizer(data.is_organizer);
-      setIsMember(data.is_member);
-    } catch {
-      toast.error('Network failure loading event zone');
+      const res = await fetch(`/api/nearby/zones/${zoneId}`, { signal, cache: 'no-store' });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.zone) throw new Error(data?.error || 'Could not load the event.');
+      if (signal?.aborted) return;
+      setZone({
+        ...data.zone,
+        is_organizer: data.is_organizer ?? data.zone.is_organizer,
+        is_joined: data.is_member ?? data.zone.is_joined,
+      });
+      setMembers(data.members ?? []);
+      setIsOrganizer(!!(data.is_organizer ?? data.zone.is_organizer));
+      setIsMember(!!(data.is_member ?? data.zone.is_joined));
+      setLoadError('');
+    } catch (err) {
+      if (!signal?.aborted) setLoadError(err instanceof Error ? err.message : 'Could not load the event.');
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
-  }, [zoneId, router]);
+  }, [zoneId]);
 
   useEffect(() => {
-    loadZone();
-    const interval = setInterval(loadZone, 20000);
-    return () => clearInterval(interval);
+    const controller = new AbortController();
+    queueMicrotask(() => { if (!controller.signal.aborted) void loadZone(controller.signal); });
+    const refresher = () => {
+      if (document.visibilityState === 'visible') void loadZone(controller.signal);
+    };
+    const interval = window.setInterval(refresher, 20_000);
+    document.addEventListener('visibilitychange', refresher);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', refresher);
+    };
   }, [loadZone]);
-
-  function copyCode() {
-    if (!zone?.join_code) return;
-    navigator.clipboard.writeText(zone.join_code);
-    setCopiedCode(true);
-    toast.success('Join code copied');
-    setTimeout(() => setCopiedCode(false), 2000);
-  }
-
-  async function handleJoinZone() {
-    try {
-      const res = await fetch(`/api/nearby/zones/${zoneId}/join`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ join_code: zone?.join_code }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'Failed to join');
-        return;
-      }
-      toast.success('Cleared into event zone!');
-      loadZone();
-    } catch {
-      toast.error('Error joining zone');
-    }
-  }
 
   async function handleLeaveZone() {
     if (!confirm('Leave this event zone?')) return;
@@ -124,14 +96,14 @@ export default function EventZoneDetailPage() {
         return;
       }
       toast.info('Left event zone');
-      router.push('/dashboard/nearby');
+      router.push(EVENT_DIRECTORY_URL);
     } catch {
       toast.error('Error leaving zone');
     }
   }
 
   async function handleCloseZone() {
-    if (!confirm('Conclude and delete this event zone permanently?')) return;
+    if (!confirm('Close this event zone?')) return;
     try {
       const res = await fetch(`/api/nearby/zones/${zoneId}`, { method: 'DELETE' });
       const data = await res.json();
@@ -139,8 +111,8 @@ export default function EventZoneDetailPage() {
         toast.error(data.error || 'Failed to close zone');
         return;
       }
-      toast.success('Event zone concluded');
-      router.push('/dashboard/nearby');
+      toast.success('Event closed');
+      router.push(EVENT_DIRECTORY_URL);
     } catch {
       toast.error('Error closing zone');
     }
@@ -170,115 +142,55 @@ export default function EventZoneDetailPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[70vh] font-sans text-xs text-[var(--color-muted)]">
         <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)] mb-2" />
-        <p>Verifying geofence clearance...</p>
+        <p>Loading event…</p>
       </div>
     );
   }
 
-  if (!zone) return null;
+  if (!zone) return (
+    <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
+      <Link href={EVENT_DIRECTORY_URL} className="inline-flex min-h-11 items-center gap-2 text-sm underline"><ArrowLeft className="h-4 w-4" /> Event zones</Link>
+      <p role="alert" className="rounded-xl border border-[var(--color-border)] p-4">{loadError || 'Event not available.'}</p>
+      <Button size="lg" variant="outline" onClick={() => void loadZone()}>Try again</Button>
+    </div>
+  );
+
+  const status = eventStatus(zone);
+  const map = venueMapUrl(zone);
+  const venue = [zone.venue_name, zone.venue_address].filter(Boolean).join(' · ') || 'Venue not listed';
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6 space-y-6 antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
-      {/* Zone Header */}
-      <div className="p-5 sm:p-6 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => router.push('/dashboard/nearby')}
-              className="p-1.5 rounded text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-raised)] transition-colors"
-              aria-label="Back to nearby"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-lg font-medium text-[var(--color-text)]">
-                  {zone.name}
-                </h1>
-                <span className="px-1.5 py-0.2 rounded font-sans text-xs bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 font-medium">
-                  active
-                </span>
-              </div>
-              {zone.description && (
-                <p className="text-xs text-[var(--color-text-secondary)] mt-0.5 leading-relaxed">
-                  {zone.description}
-                </p>
-              )}
+    <div className="mx-auto max-w-4xl space-y-4 px-4 py-6">
+      <Link href={EVENT_DIRECTORY_URL} className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium hover:underline"><ArrowLeft className="h-4 w-4" /> Event zones</Link>
+      <header className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="min-w-0 break-words text-2xl font-semibold">{zone.name}</h1>
+              <span className="rounded-full border border-[var(--color-border)] px-2.5 py-0.5 text-xs">{status}</span>
             </div>
+            {zone.description && <p className="break-words text-sm leading-relaxed text-[var(--color-text-secondary)]">{zone.description}</p>}
           </div>
-
-          {/* Join Code Box */}
-          <div className="flex items-center gap-2 self-start sm:self-auto font-sans text-xs">
-            <button
-              type="button"
-              onClick={copyCode}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)] transition-colors"
-              title="Click to copy join code"
-            >
-              <Key className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-              <span>CODE: {zone.join_code}</span>
-              {copiedCode ? (
-                <Check className="h-3.5 w-3.5 text-emerald-500" />
-              ) : (
-                <Copy className="h-3.5 w-3.5 text-[var(--color-muted)]" />
-              )}
-            </button>
-
-            {isOrganizer ? (
-              <Button
-                size="sm"
-                variant="destructive"
-                onClick={handleCloseZone}
-                className="text-xs font-sans h-8"
-              >
-                Close Zone
-              </Button>
-            ) : isMember ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={handleLeaveZone}
-                className="text-xs font-sans h-8 text-red-400 hover:bg-red-500/10"
-              >
-                <LogOut className="h-3.5 w-3.5 mr-1" /> Leave
-              </Button>
-            ) : (
-              <Button size="sm" onClick={handleJoinZone} className="text-xs font-sans h-8">
-                Join Zone
-              </Button>
-            )}
-          </div>
+          {isOrganizer && status !== 'Closed' ? <Button size="lg" variant="destructive" onClick={() => void handleCloseZone()}>Close event</Button>
+            : isMember && !isOrganizer ? <Button size="lg" variant="ghost" onClick={() => void handleLeaveZone()}><LogOut className="mr-1.5 h-4 w-4" /> Leave event</Button> : null}
         </div>
+        <ul className="space-y-2 border-t border-[var(--color-border)] pt-3 text-sm text-[var(--color-muted)]">
+          <li className="flex items-start gap-2"><Clock className="mt-0.5 h-4 w-4 shrink-0" /><span>{formatEventTime(zone.starts_at, zone.ends_at)}</span></li>
+          <li className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><span>{venue}{map && <> · <a href={map} target="_blank" rel="noopener noreferrer" className="underline">Open venue map</a></>}</span></li>
+          <li className="flex items-start gap-2"><Users className="mt-0.5 h-4 w-4 shrink-0" /><span>{zone.member_count} / {zone.capacity} people{zone.radius_meters > 0 ? ` · ${zone.radius_meters >= 1000 ? `${zone.radius_meters / 1000} km` : `${zone.radius_meters} m`} geofence` : ''}</span></li>
+        </ul>
+        {!isOrganizer && !isMember && <EventZoneJoin zone={zone} onChange={() => void loadZone()} />}
+        {loadError && <p role="alert" className="text-sm">{loadError}</p>}
+      </header>
 
-        {/* Zone metadata pills */}
-        <div className="flex flex-wrap items-center gap-4 text-xs font-sans text-[var(--color-muted)] pt-3 border-t border-[var(--color-border)]">
-          <span className="flex items-center gap-1.5">
-            <Users className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-            <strong className="text-[var(--color-text)]">{members.length}</strong> present
-          </span>
-          <span>�</span>
-          <span className="flex items-center gap-1.5">
-            <MapPin className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-            {zone.radius_meters >= 1000 ? `${zone.radius_meters / 1000} km` : `${zone.radius_meters} m`} Geofence
-          </span>
-          {zone.ends_at && (
-            <>
-              <span>�</span>
-              <span className="flex items-center gap-1.5 text-amber-500">
-                <Clock className="h-3.5 w-3.5" />
-                Closes {new Date(zone.ends_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </span>
-            </>
-          )}
-        </div>
-      </div>
+      {isOrganizer && status !== 'Closed' && <EventInvite zone={zone} />}
+      {isOrganizer && zone.join_mode === 'approval' && status !== 'Closed' && <EventJoinRequests zoneId={zone.id} onChanged={() => void loadZone()} />}
 
       {/* "Who's Here" List */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between font-sans">
-          <h2 className="text-xs normal-case tracking-normal text-[var(--color-muted)] font-semibold">
-            Who&rsquo;s Present in Zone ({members.length})
+      {(isMember || isOrganizer) && <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold">
+            Attendees ({members.length})
           </h2>
           <span className="text-xs text-[var(--color-muted)]">
             Auto-refreshing 20s
@@ -288,10 +200,7 @@ export default function EventZoneDetailPage() {
         {members.length === 0 ? (
           <div className="text-center py-16 rounded-xl border border-dashed border-[var(--color-border)] p-6 space-y-2 font-sans text-[var(--color-muted)]">
             <Users className="h-8 w-8 mx-auto opacity-40" />
-            <p className="text-xs normal-case tracking-normal">No other attendees in this geofence yet</p>
-            <p className="text-xs">
-              Share code <strong className="text-[var(--color-primary)]">{zone.join_code}</strong> with fellow attendees.
-            </p>
+            <p className="text-sm">No other attendees yet.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -373,7 +282,7 @@ export default function EventZoneDetailPage() {
             })}
           </div>
         )}
-      </div>
+      </div>}
 
       {/* Organizer Moderation Modal */}
       {selectedMember && (

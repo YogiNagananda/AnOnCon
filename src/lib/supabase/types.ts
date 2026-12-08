@@ -573,6 +573,13 @@ export interface Database {
           center: unknown; // PostGIS geography type
           radius_meters: number;
           join_code: string;
+          venue_name: string | null;
+          venue_address: string | null;
+          latitude: number | null;
+          longitude: number | null;
+          capacity: 50 | 100;
+          join_mode: 'open' | 'approval';
+          admission_managed: boolean;
           organizer_id: string;
           is_active: boolean;
           starts_at: string | null;
@@ -587,6 +594,13 @@ export interface Database {
           center: unknown;
           radius_meters: number;
           join_code: string;
+          venue_name?: string | null;
+          venue_address?: string | null;
+          latitude?: number | null;
+          longitude?: number | null;
+          capacity?: 50 | 100;
+          join_mode?: 'open' | 'approval';
+          admission_managed?: boolean;
           organizer_id: string;
           is_active?: boolean;
           starts_at?: string | null;
@@ -601,6 +615,13 @@ export interface Database {
           center?: unknown;
           radius_meters?: number;
           join_code?: string;
+          venue_name?: string | null;
+          venue_address?: string | null;
+          latitude?: number | null;
+          longitude?: number | null;
+          capacity?: 50 | 100;
+          join_mode?: 'open' | 'approval';
+          admission_managed?: boolean;
           organizer_id?: string;
           is_active?: boolean;
           starts_at?: string | null;
@@ -635,6 +656,39 @@ export interface Database {
           is_banned?: boolean;
           joined_at?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      event_zone_admission: {
+        Row: { zone_id: string; invite_token: string; passkey_hash: string | null };
+        Insert: { zone_id: string; invite_token?: string; passkey_hash?: string | null };
+        Update: { zone_id?: string; invite_token?: string; passkey_hash?: string | null };
+        Relationships: [];
+      };
+      event_zone_join_requests: {
+        Row: {
+          id: string;
+          zone_id: string;
+          user_id: string;
+          status: 'pending' | 'approved' | 'rejected';
+          created_at: string;
+          decided_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          zone_id: string;
+          user_id: string;
+          status?: 'pending' | 'approved' | 'rejected';
+          created_at?: string;
+          decided_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          zone_id?: string;
+          user_id?: string;
+          status?: 'pending' | 'approved' | 'rejected';
+          created_at?: string;
+          decided_at?: string | null;
         };
         Relationships: [];
       };
@@ -764,6 +818,33 @@ export interface Database {
       };
     };
     Functions: {
+      event_zone_actor_allowed: { Args: { p_actor: string }; Returns: boolean };
+      create_event_zone: {
+        Args: { p_actor: string; p_event: Json; p_legacy_code: string; p_invite: string; p_passkey_hash?: string };
+        Returns: { id: string; created_at: string }[];
+      };
+      read_event_zone_directory: { Args: { p_actor: string; p_zone?: string }; Returns: Json };
+      join_event_zone: {
+        Args: { p_zone: string; p_actor: string; p_invite?: string; p_verified_hash?: string };
+        Returns: string;
+      };
+      decide_event_zone_request: {
+        Args: { p_zone: string; p_actor: string; p_request: string; p_action: string };
+        Returns: string;
+      };
+      manage_event_zone_member: {
+        Args: { p_zone: string; p_actor: string; p_target: string; p_action: string };
+        Returns: string;
+      };
+      get_zone_members_list: {
+        Args: { p_zone_id: string; p_user_id: string };
+        Returns: {
+          user_id: string; display_name: string; avatar_url: string | null; age_range: string | null;
+          gender: string | null; bio: string | null; interests: string[] | null;
+          is_banned: boolean; joined_at: string;
+        }[];
+      };
+
       claim_connection_request_alerts: {
         Args: Record<PropertyKey, never>;
         Returns: { request_id: string; alert_number: number }[];

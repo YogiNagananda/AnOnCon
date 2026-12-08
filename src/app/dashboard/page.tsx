@@ -1,5 +1,6 @@
 'use client';
 
+import { eventInvitePath, pendingEventInvite } from '@/lib/location/event-invite';
 import { AvatarArt } from '@/components/ui/avatar-art';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -39,6 +40,15 @@ export default function DashboardPage() {
         return;
       }
 
+      try {
+        const invite = pendingEventInvite(window.sessionStorage);
+        if (invite) {
+          router.replace(eventInvitePath(invite.zoneId));
+          return;
+        }
+      } catch {
+        // Private sessions may restrict storage; ordinary dashboard use still works.
+      }
       setProfile(profileData);
 
       const { count: acceptedCount } = await supabase
