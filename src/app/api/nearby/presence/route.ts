@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { snapAndFuzzCoordinates } from '@/lib/location/fuzzing';
+import { DEFAULT_NEARBY_RADIUS, parseNearbyRadius } from '@/lib/location/nearby-range';
 
 // GET /api/nearby/presence - check own presence status
 export async function GET() {
@@ -10,18 +11,19 @@ export async function GET() {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const admin = await createAdminClient();
-    const { data: presence } = await admin
+    const { data: presence, error } = await admin
       .from('nearby_presence')
       .select('radius_preference, is_active, expires_at, last_updated_at')
       .eq('user_id', user.id)
       .maybeSingle();
+    if (error) throw error;
 
     const isExpired = presence?.expires_at ? new Date(presence.expires_at) < new Date() : true;
     const isActive = Boolean(presence?.is_active && !isExpired);
 
     return NextResponse.json({
       is_active: isActive,
-      radius_preference: presence?.radius_preference ?? 500,
+      radius_preference: parseNearbyRadius(presence?.radius_preference) ?? DEFAULT_NEARBY_RADIUS,
       expires_at: presence?.expires_at ?? null,
       last_updated_at: presence?.last_updated_at ?? null,
     });
@@ -39,29 +41,29 @@ export async function POST(request: NextRequest) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await request.json();
-    const { latitude, longitude, radius_preference = 500, is_active = true } = body;
+    const { latitude, longitude, radius_preference = DEFAULT_NEARBY_RADIUS, is_active = true } = body ?? {};
 
     const admin = await createAdminClient();
 
     // If turning Nearby Mode OFF: delete or deactivate presence immediately
     if (is_active === false) {
-      await admin.from('nearby_presence').delete().eq('user_id', user.id);
+      const { error } = await admin.from('nearby_presence').delete().eq('user_id', user.id);
+      if (error) throw error;
       return NextResponse.json({ success: true, is_active: false });
     }
 
-    if (latitude === undefined || longitude === undefined) {
+    if (typeof latitude !== 'number' || typeof longitude !== 'number') {
       return NextResponse.json({ error: 'Latitude and longitude are required' }, { status: 400 });
     }
 
-    const lat = Number(latitude);
-    const lon = Number(longitude);
-    if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+    const lat = latitude;
+    const lon = longitude;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
       return NextResponse.json({ error: 'Invalid coordinates' }, { status: 400 });
     }
 
-    const validRadius = [100, 250, 500, 1000].includes(Number(radius_preference))
-      ? Number(radius_preference)
-      : 500;
+    const validRadius = parseNearbyRadius(radius_preference);
+    if (validRadius === null) return NextResponse.json({ error: 'Unsupported search radius' }, { status: 400 });
 
     // Server-side privacy: snap to grid and apply deterministic fuzz offset
     const { fuzzedLat, fuzzedLon } = snapAndFuzzCoordinates(lat, lon, user.id);
@@ -99,6 +101,34 @@ export async function POST(request: NextRequest) {
   }
 }
 
+// Changing search radius never requests GPS or extends location sharing.
+export async function PATCH(request: NextRequest) {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const body = await request.json().catch(() => null);
+    const radius = parseNearbyRadius(body?.radius_preference);
+    if (radius === null) return NextResponse.json({ error: 'Unsupported search radius' }, { status: 400 });
+
+    const admin = await createAdminClient();
+    const { data, error } = await admin
+      .from('nearby_presence')
+      .update({ radius_preference: radius })
+      .eq('user_id', user.id)
+      .eq('is_active', true)
+      .gt('expires_at', new Date().toISOString())
+      .select('radius_preference')
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return NextResponse.json({ error: 'Nearby has expired. Turn it on to search again.' }, { status: 409 });
+    return NextResponse.json({ radius_preference: data.radius_preference, is_active: true });
+  } catch (error) {
+    console.error('PATCH /api/nearby/presence error:', error);
+    return NextResponse.json({ error: 'Could not change search radius' }, { status: 500 });
+  }
+}
+
 // DELETE /api/nearby/presence - deactivate presence immediately
 export async function DELETE() {
   try {
@@ -107,7 +137,8 @@ export async function DELETE() {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const admin = await createAdminClient();
-    await admin.from('nearby_presence').delete().eq('user_id', user.id);
+    const { error } = await admin.from('nearby_presence').delete().eq('user_id', user.id);
+    if (error) throw error;
 
     return NextResponse.json({ success: true, is_active: false });
   } catch (err: any) {

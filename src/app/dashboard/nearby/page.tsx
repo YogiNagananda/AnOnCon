@@ -26,10 +26,13 @@ import {
   BrowserLocationError,
   getBrowserLocation,
   getBrowserLocationContext,
-  hasGrantedBrowserLocation,
   type BrowserLocation,
   type LocationIssue,
 } from '@/lib/location/browser-geolocation';
+import {
+  DEFAULT_NEARBY_RADIUS, formatNearbyRadius, NEARBY_RADII, parseNearbyRadius,
+  type NearbyDistanceBand, type NearbyRadius,
+} from '@/lib/location/nearby-range';
 
 interface NearbyUser {
   user_id: string;
@@ -40,7 +43,7 @@ interface NearbyUser {
   bio: string | null;
   interests: string[] | null;
   languages: string[] | null;
-  distance_band: 'within 100 m' | 'within 500 m' | 'within 1 km';
+  distance_band: NearbyDistanceBand;
   last_seen_at: string;
 }
 
@@ -65,8 +68,10 @@ export default function NearbyPage() {
 
   // Nearby Mode State
   const [isNearbyActive, setIsNearbyActive] = useState(false);
-  const [radiusPref, setRadiusPref] = useState<number>(500);
-  const [userCoords, setUserCoords] = useState<BrowserLocation | null>(null);
+  const [radiusPref, setRadiusPref] = useState<NearbyRadius>(DEFAULT_NEARBY_RADIUS);
+  const [locationAccuracy, setLocationAccuracy] = useState<number | null>(null);
+  const [checkingPresence, setCheckingPresence] = useState(true);
+  const [searchFailed, setSearchFailed] = useState(false);
   const [nearbyUsers, setNearbyUsers] = useState<NearbyUser[]>([]);
   const [loadingNearby, setLoadingNearby] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -83,35 +88,28 @@ export default function NearbyPage() {
   const [joiningZone, setJoiningZone] = useState(false);
   const [showCreateZone, setShowCreateZone] = useState(false);
 
-  // Restore existing presence without asking for a new browser permission.
+  // Reuse the active, fuzzed server-side location. A page load never calls GPS.
   useEffect(() => {
     const controller = new AbortController();
     async function checkStatus() {
       try {
-        const res = await fetch('/api/nearby/presence', { signal: controller.signal });
+        const res = await fetch('/api/nearby/presence', { signal: controller.signal, cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         if (!data.is_active || controller.signal.aborted || userChangedPresence.current) return;
         setIsNearbyActive(true);
-        setRadiusPref(data.radius_preference || 500);
-        if (!(await hasGrantedBrowserLocation()) || controller.signal.aborted || userChangedPresence.current) return;
-        try {
-          const coords = await getBrowserLocation(getBrowserLocationContext(), data.radius_preference <= 250);
-          if (!controller.signal.aborted && !userChangedPresence.current) setUserCoords(coords);
-        } catch (error) {
-          if (!controller.signal.aborted && !userChangedPresence.current && error instanceof BrowserLocationError) {
-            setLocationIssue(error.issue);
-          }
-        }
+        setRadiusPref(parseNearbyRadius(data.radius_preference) ?? DEFAULT_NEARBY_RADIUS);
       } catch {
         // The user can still enable Nearby directly if a presence check fails.
+      } finally {
+        if (!controller.signal.aborted) setCheckingPresence(false);
       }
     }
     void checkStatus();
     return () => controller.abort();
   }, []);
 
-  async function savePresence(coords: BrowserLocation, radius: number) {
+  async function savePresence(coords: BrowserLocation, radius: NearbyRadius) {
     const res = await fetch('/api/nearby/presence', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -129,19 +127,21 @@ export default function NearbyPage() {
   }
 
   async function handleEnableNearby() {
-    if (locating || savingPresence) return;
+    if (checkingPresence || locating || savingPresence) return;
     userChangedPresence.current = true;
     setLocating(true);
     setLocationIssue(null);
     try {
       const coords = await getBrowserLocation(getBrowserLocationContext(), radiusPref <= 250);
       await savePresence(coords, radiusPref);
-      setUserCoords(coords);
+      setLocationAccuracy(coords.accuracy);
       setIsNearbyActive(true);
-      if (!isNearbyActive) toast.success('Nearby is on');
+      if (isNearbyActive) {
+        toast.success('Location updated');
+        void fetchNearbyUsers();
+      } else toast.success('Nearby is on');
     } catch (error) {
       if (error instanceof BrowserLocationError) {
-        setUserCoords(null);
         setLocationIssue(error.issue);
       } else toast.error(error instanceof Error ? error.message : 'Could not turn on Nearby');
     } finally {
@@ -158,7 +158,8 @@ export default function NearbyPage() {
       if (!res.ok) throw new Error();
       nearbyRequest.current?.abort();
       setIsNearbyActive(false);
-      setUserCoords(null);
+      setLocationAccuracy(null);
+      setSearchFailed(false);
       setLocationIssue(null);
       setLoadingNearby(false);
       setNearbyUsers([]);
@@ -170,9 +171,9 @@ export default function NearbyPage() {
     }
   }
 
-  async function handleRadiusChange(newRadius: number) {
+  async function handleRadiusChange(newRadius: NearbyRadius) {
     if (locating || savingPresence || radiusPref === newRadius) return;
-    if (!isNearbyActive || !userCoords) {
+    if (!isNearbyActive) {
       setRadiusPref(newRadius);
       return;
     }
@@ -180,7 +181,23 @@ export default function NearbyPage() {
     userChangedPresence.current = true;
     setSavingPresence(true);
     try {
-      await savePresence(userCoords, newRadius);
+      const res = await fetch('/api/nearby/presence', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ radius_preference: newRadius }),
+      });
+      if (res.status === 409) {
+        nearbyRequest.current?.abort();
+        setIsNearbyActive(false);
+        setLocationAccuracy(null);
+        setNearbyUsers([]);
+        setLoadingNearby(false);
+        setRadiusPref(newRadius);
+      }
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error || 'Could not change search radius');
+      }
       setRadiusPref(newRadius);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not change search radius');
@@ -190,31 +207,33 @@ export default function NearbyPage() {
   }
 
   const fetchNearbyUsers = useCallback(async () => {
-    if (!userCoords) return;
     nearbyRequest.current?.abort();
     const controller = new AbortController();
     nearbyRequest.current = controller;
     setLoadingNearby(true);
     try {
-      const { lat, lon } = userCoords;
-      const res = await fetch(`/api/nearby?lat=${lat}&lon=${lon}&radius=${radiusPref}`, { signal: controller.signal });
+      const res = await fetch(`/api/nearby?radius=${radiusPref}`, { signal: controller.signal, cache: 'no-store' });
       if (!res.ok) throw new Error();
       const data = await res.json();
       if (controller.signal.aborted) return;
+      setSearchFailed(false);
       if (data.nearby_active === false) {
         setIsNearbyActive(false);
-        setUserCoords(null);
+        setLocationAccuracy(null);
       }
       setNearbyUsers(data.users || []);
     } catch {
-      if (!controller.signal.aborted) toast.error('Could not refresh Nearby');
+      if (!controller.signal.aborted) {
+        setSearchFailed(true);
+        setNearbyUsers([]);
+      }
     } finally {
       if (!controller.signal.aborted) setLoadingNearby(false);
     }
-  }, [userCoords, radiusPref]);
+  }, [radiusPref]);
 
   useEffect(() => {
-    if (!isNearbyActive || !userCoords) return;
+    if (!isNearbyActive) return;
     void fetchNearbyUsers();
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') void fetchNearbyUsers();
@@ -223,7 +242,7 @@ export default function NearbyPage() {
       clearInterval(interval);
       nearbyRequest.current?.abort();
     };
-  }, [isNearbyActive, userCoords, fetchNearbyUsers]);
+  }, [isNearbyActive, fetchNearbyUsers]);
 
   const fetchZones = useCallback(async () => {
     setLoadingZones(true);
@@ -357,17 +376,17 @@ export default function NearbyPage() {
                     <span>Distance bands</span>
                   </div>
                   <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
-                    Users only see approximate distances: &ldquo;within 100 m&rdquo;, &ldquo;within 500 m&rdquo;, or &ldquo;within 1 km&rdquo;.
+                    Users only see approximate distances, such as &ldquo;within 500 m&rdquo; or &ldquo;within 10 km&rdquo;.
                   </p>
                 </div>
 
                 <div className="p-4 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] space-y-1.5">
                   <div className="flex items-center gap-1.5 font-sans text-xs text-amber-500 font-medium">
                     <Clock className="h-3.5 w-3.5" />
-                    <span>30m Auto-Purge</span>
+                    <span>30-minute visibility</span>
                   </div>
                   <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
-                    Your presence automatically expires and purges from database memory after 30 minutes of inactivity.
+                    You stop appearing in Nearby 30 minutes after sharing or updating your location.
                   </p>
                 </div>
               </div>
@@ -376,11 +395,11 @@ export default function NearbyPage() {
                 {locationIssue && <LocationHelp issue={locationIssue} />}
                 <Button
                   onClick={handleEnableNearby}
-                  disabled={locating || savingPresence}
-                  aria-busy={locating}
+                  disabled={checkingPresence || locating || savingPresence}
+                  aria-busy={checkingPresence || locating}
                   className="font-sans text-xs px-6 py-2"
                 >
-                  {locating ? (
+                  {checkingPresence ? 'Checking Nearby…' : locating ? (
                     <>
                       <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
                       Getting your location…
@@ -408,22 +427,31 @@ export default function NearbyPage() {
                       </span>
                     </div>
                     <p className="text-xs text-[var(--color-muted)] mt-0.5">
-                      Coordinates snapped to ~110m cell. Auto-refreshing every 30s.
+                      Results refresh every 30 seconds using your saved approximate location.
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 self-end sm:self-auto">
+                <div className="flex flex-wrap items-center justify-end gap-2 self-end sm:self-auto">
                   <Button
                     size="sm"
                     variant="ghost"
                     onClick={() => fetchNearbyUsers()}
-                    disabled={loadingNearby || !userCoords || locating || savingPresence}
+                    disabled={loadingNearby || locating || savingPresence}
                     className="text-xs font-sans h-8"
                     title="Refresh vicinity"
                   >
                     <RefreshCw className={`h-3 w-3 mr-1.5 ${loadingNearby ? 'animate-spin' : ''}`} />
                     Refresh
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleEnableNearby}
+                    disabled={locating || savingPresence}
+                    className="text-xs font-sans h-8"
+                  >
+                    {locating ? 'Updating location…' : 'Update location'}
                   </Button>
                   <Button
                     size="sm"
@@ -437,22 +465,15 @@ export default function NearbyPage() {
                 </div>
               </div>
 
-              {!userCoords ? (
-                <div className="space-y-3 rounded-xl border border-[var(--color-border)] p-4">
-                  <p className="text-sm">Your previous Nearby session is still active. Use your location to see results here, or turn Nearby off above.</p>
-                  {locationIssue && <LocationHelp issue={locationIssue} />}
-                  <Button onClick={handleEnableNearby} disabled={locating || savingPresence} size="sm">
-                    {locating ? 'Getting your location…' : 'Use my location'}
-                  </Button>
-                </div>
-              ) : userCoords.accuracy > radiusPref ? (
+              {locationIssue && <LocationHelp issue={locationIssue} />}
+              {locationAccuracy !== null && locationAccuracy > radiusPref && (
                 <p className="text-xs text-[var(--color-muted)]">
-                  Your location is less precise than this search radius. Try a wider radius or enable precise location for your browser in your phone settings.
+                  Your last location fix was less precise than this search radius. Try a wider radius or enable precise location for your browser.
                 </p>
-              ) : null}
+              )}
 
               {/* Radius Preference Selector */}
-              <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] font-sans text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] font-sans text-xs">
                 <div className="flex items-center gap-2">
                   <MapPin className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                   <span className="normal-case tracking-normal text-[var(--color-muted)]">
@@ -460,12 +481,13 @@ export default function NearbyPage() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                  {[100, 250, 500, 1000].map((r) => (
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Search radius">
+                  {NEARBY_RADII.map((r) => (
                     <button
                       key={r}
                       type="button"
                       onClick={() => handleRadiusChange(r)}
+                      aria-pressed={radiusPref === r}
                       disabled={locating || savingPresence}
                       className={`px-3 py-1 rounded text-xs transition-colors ${
                         radiusPref === r
@@ -473,26 +495,28 @@ export default function NearbyPage() {
                           : 'bg-[var(--color-surface-raised)] text-[var(--color-muted)] hover:text-[var(--color-text)] border border-[var(--color-border)]'
                       }`}
                     >
-                      {r >= 1000 ? '1 km' : `${r} m`}
+                      {formatNearbyRadius(r)}
                     </button>
                   ))}
                 </div>
               </div>
 
               {/* Nearby Users List */}
-              {!userCoords ? null : loadingNearby && nearbyUsers.length === 0 ? (
+              {searchFailed && !loadingNearby ? (
+                <p role="alert" className="rounded-xl border border-[var(--color-border)] p-4 text-sm">Could not load Nearby results. Tap Refresh to try again.</p>
+              ) : loadingNearby && nearbyUsers.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 font-sans text-xs text-[var(--color-muted)]">
                   <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)] mb-2" />
-                  <p>Scanning vicinity coordinates...</p>
+                  <p>Looking for people nearby…</p>
                 </div>
               ) : nearbyUsers.length === 0 ? (
                 <div className="text-center py-16 rounded-xl border border-dashed border-[var(--color-border)] p-6 space-y-2 font-sans text-[var(--color-muted)]">
                   <Users className="h-8 w-8 mx-auto opacity-40" />
                   <p className="text-xs normal-case tracking-normal">
-                    No anonymous peers detected within {radiusPref >= 1000 ? '1 km' : `${radiusPref} m`}
+                    No one is visible within {formatNearbyRadius(radiusPref)}.
                   </p>
                   <p className="text-xs text-[var(--color-muted)]">
-                    Try expanding search radius to 500m or 1km, or check back during campus fests.
+                    {radiusPref < 10000 ? 'Try a wider radius or check back later.' : 'Check back later or use Discover to meet people farther away.'}
                   </p>
                 </div>
               ) : (

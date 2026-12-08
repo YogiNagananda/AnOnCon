@@ -761,6 +761,10 @@ export interface Database {
       };
     };
     Functions: {
+      search_nearby_presence: {
+        Args: { p_user_id: string; p_radius_meters?: number };
+        Returns: Json;
+      };
       is_blocked: { Args: { user1: string; user2: string }; Returns: boolean };
       get_chat_access: {
         Args: { target_chat_id: string };
