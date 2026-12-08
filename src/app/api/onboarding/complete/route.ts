@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { profileSchema } from '@/lib/validations';
-import { calculateAge } from '@/lib/auth/age-utils';
+import { validateDOB } from '@/lib/auth/age-utils';
 import type { Profile, ProfileInsert, ProfileUpdate } from '@/lib/supabase/types';
 
 export async function POST(request: NextRequest) {
@@ -57,12 +57,12 @@ export async function POST(request: NextRequest) {
       const { error } = await supabase.from('profiles').update(updateFields).eq('id', user.id);
       if (error) return NextResponse.json({ error: 'Failed to update profile' }, { status: 500 });
     } else {
-      if (!body.dob) {
-        return NextResponse.json({ error: 'Date of birth is required' }, { status: 400 });
+      if (typeof body.dob !== 'string' || !body.dob) {
+        return NextResponse.json({ error: 'Date of birth is required', code: 'DOB_REQUIRED' }, { status: 400 });
       }
-      const age = calculateAge(new Date(body.dob as string));
-      if (age < 18) {
-        return NextResponse.json({ error: 'You must be at least 18 years old' }, { status: 403 });
+      const validation = validateDOB(body.dob);
+      if (!validation.valid) {
+        return NextResponse.json({ error: validation.error, code: 'INVALID_DOB' }, { status: 400 });
       }
       const insertPayload: ProfileInsert = {
         id: user.id,

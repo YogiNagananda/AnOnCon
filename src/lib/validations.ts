@@ -43,8 +43,7 @@ export const profileSchema = z.object({
   bio: z
     .string()
     .max(MAX_BIO_LENGTH, `Bio must be at most ${MAX_BIO_LENGTH} characters`)
-    .optional()
-    .or(z.literal('')),
+    .nullish(),
   interests: z
     .array(z.string())
     .min(1, 'Select at least one interest')

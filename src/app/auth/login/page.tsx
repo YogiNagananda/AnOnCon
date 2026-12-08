@@ -68,15 +68,15 @@ export default function LoginPage() {
       if (user) {
         const { data: profileRaw } = await supabase
           .from('profiles')
-          .select('display_name')
+          .select('display_name, dob')
           .eq('id', user.id)
           .single();
-        const profile = profileRaw as { display_name: string | null } | null;
+        const profile = profileRaw as { display_name: string | null; dob: string | null } | null;
 
-        if (profile?.display_name) {
+        if (profile?.display_name && profile.dob) {
           router.push('/dashboard');
         } else {
-          router.push('/onboarding');
+          router.push(profile?.dob ? '/onboarding' : '/onboarding?needs_dob=true');
         }
       }
     } catch {

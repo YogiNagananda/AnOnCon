@@ -34,14 +34,14 @@ const MONTHS = [
 function OnboardingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const needsDob = searchParams.get('needs_dob') === 'true';
+  const [needsDob, setNeedsDob] = useState(searchParams.get('needs_dob') === 'true');
   const supabase = createClient();
 
   const [step, setStep] = useState(needsDob ? 0 : 1);
   const totalSteps = needsDob ? 6 : 5;
   const stepOffset = needsDob ? 0 : 1;
 
-  // Step 0: DOB (Google OAuth only)
+  // Step 0: DOB when the account has no saved birth date
   const [dobMonth, setDobMonth] = useState('');
   const [dobDay, setDobDay] = useState('');
   const [dobYear, setDobYear] = useState('');
@@ -171,7 +171,7 @@ function OnboardingContent() {
         display_name: displayName,
         avatar_url: selectedAvatar || AVATAR_OPTIONS[0].id,
         gender,
-        bio: bio || null,
+        bio: bio.trim() || undefined,
         interests: selectedInterests,
         languages: selectedLanguages,
         area: country ? { country, state: state || undefined, city: city || undefined } : null,
@@ -188,7 +188,14 @@ function OnboardingContent() {
 
       if (!res.ok) {
         const data = await res.json();
-        toast.error(data.error || 'Failed to save profile');
+        if (data.code === 'DOB_REQUIRED') {
+          setNeedsDob(true);
+          setStep(0);
+          setDobError('Confirm your birth date to finish your profile.');
+          return;
+        }
+        const firstIssue = data.errors && Object.values(data.errors).find((issue) => typeof issue === 'string');
+        toast.error(typeof firstIssue === 'string' ? firstIssue : data.error || 'Failed to save profile');
         return;
       }
 
@@ -220,7 +227,7 @@ function OnboardingContent() {
   const displayStep = step - (needsDob ? 0 : 1) + 1;
   const currentLabel = stepLabels[displayStep - 1] || stepLabels[0];
 
-  const CURRENT_YEAR = 2026;
+  const CURRENT_YEAR = new Date().getFullYear();
   const years = Array.from({ length: 83 }, (_, i) => CURRENT_YEAR - 18 - i);
   const days = dobMonth && dobYear
     ? Array.from({ length: new Date(Number(dobYear), Number(dobMonth), 0).getDate() }, (_, i) => i + 1)
@@ -257,7 +264,7 @@ function OnboardingContent() {
 
         {/* Main card */}
         <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-4 sm:p-8 shadow-sm">
-          {/* Step 0: Age Gate (Google OAuth) */}
+          {/* Step 0: Age Gate */}
           {step === 0 && needsDob && (
             <div className="space-y-6">
               <div className="space-y-1">
@@ -449,7 +456,7 @@ function OnboardingContent() {
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="block text-xs font-sans normal-case tracking-normal text-[var(--color-muted)]">
-                      About you
+                      About you (optional)
                     </label>
                     <span className="text-xs font-sans text-[var(--color-muted)]">
                       {bio.length}/{MAX_BIO_LENGTH}
