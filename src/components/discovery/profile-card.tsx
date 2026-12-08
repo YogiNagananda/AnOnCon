@@ -1,6 +1,6 @@
 'use client';
 
-import { avatarGlyph } from '@/lib/avatars';
+import { AvatarArt } from '@/components/ui/avatar-art';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { SendRequestModal } from '@/components/requests/send-request-modal';
@@ -38,7 +38,6 @@ export function ProfileCard({ profile, onRefresh }: ProfileCardProps) {
   const [showBlockModal, setShowBlockModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
 
-  const avatarEmoji = avatarGlyph(profile.avatar_url);
 
   return (
     <>
@@ -49,7 +48,7 @@ export function ProfileCard({ profile, onRefresh }: ProfileCardProps) {
             <div className="flex items-center gap-3 min-w-0">
               <div className="relative shrink-0">
                 <div className="w-12 h-12 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-2xl select-none">
-                  {avatarEmoji}
+                  <AvatarArt id={profile.avatar_url} />
                 </div>
                 {profile.is_online && (
                   <span

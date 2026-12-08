@@ -1,6 +1,6 @@
 'use client';
 
-import { avatarGlyph } from '@/lib/avatars';
+import { AvatarArt } from '@/components/ui/avatar-art';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -164,7 +164,7 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
         ) : (
           activeList.map((req) => {
             const userProfile = tab === 'incoming' ? req.sender : req.receiver;
-            const emoji = avatarGlyph(userProfile?.avatar_url);
+
             const isPending = req.status === 'pending';
 
             return (
@@ -172,7 +172,7 @@ export function RequestsInbox({ onCountChange }: { onCountChange?: (count: numbe
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-10 h-10 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-xl shrink-0 select-none">
-                      {emoji}
+                      <AvatarArt id={userProfile?.avatar_url} />
                     </div>
 
                     <div className="min-w-0">

@@ -1,6 +1,6 @@
 'use client';
 
-import { avatarGlyph } from '@/lib/avatars';
+import { AvatarArt } from '@/components/ui/avatar-art';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -78,7 +78,7 @@ export default function DashboardPage() {
       <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-5 shadow-sm">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-2xl shrink-0 select-none">
-            {avatarGlyph(profile?.avatar_url)}
+            <AvatarArt id={profile?.avatar_url} />
           </div>
           <div className="min-w-0">
             <span className="font-sans text-xs text-[var(--color-primary)] normal-case tracking-normal block">

@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import { INTERESTS_LIST, GENDER_OPTIONS, LANGUAGE_OPTIONS, MAX_BIO_LENGTH } from '@/lib/constants';
 import { calculateAge } from '@/lib/auth/age-utils';
 import { AVATAR_OPTIONS } from '@/lib/avatars';
+import { AvatarPicker, type AvatarId } from '@/components/onboarding/avatar-picker';
+import { InterestDeck } from '@/components/onboarding/interest-deck';
 import {
   Loader2,
   Check,
@@ -51,7 +53,7 @@ function OnboardingContent() {
   const [nameChecking, setNameChecking] = useState(false);
 
   // Step 2: Avatar
-  const [selectedAvatar, setSelectedAvatar] = useState<(typeof AVATAR_OPTIONS)[number]['id']>(AVATAR_OPTIONS[0].id);
+  const [selectedAvatar, setSelectedAvatar] = useState<AvatarId>(AVATAR_OPTIONS[0].id);
 
   // Step 3: About
   const [gender, setGender] = useState('');
@@ -67,6 +69,7 @@ function OnboardingContent() {
   const [city, setCity] = useState('');
 
   const [saving, setSaving] = useState(false);
+  const [browseTopics, setBrowseTopics] = useState(false);
 
   // Debounced display name check
   const checkDisplayName = useCallback(async (name: string) => {
@@ -227,14 +230,14 @@ function OnboardingContent() {
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] flex flex-col items-center justify-center p-4 sm:p-6 antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
       <div className="w-full max-w-lg space-y-6">
         {/* Header telemetry / step meter */}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2" aria-live="polite">
           <div className="flex items-center justify-between text-xs font-sans text-[var(--color-muted)]">
             <span className="inline-flex items-center gap-1.5 normal-case tracking-normal text-[var(--color-text-secondary)]">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-primary)]" />
-              Stage {String(displayStep).padStart(2, '0')} / {String(totalSteps).padStart(2, '0')}
+              Step {displayStep} of {totalSteps}
             </span>
             <span className="normal-case tracking-widest text-[var(--color-primary)] font-medium">
-              � {currentLabel}
+              {currentLabel}
             </span>
           </div>
 
@@ -253,14 +256,14 @@ function OnboardingContent() {
         </div>
 
         {/* Main card */}
-        <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-6 sm:p-8 shadow-sm">
+        <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-4 sm:p-8 shadow-sm">
           {/* Step 0: Age Gate (Google OAuth) */}
           {step === 0 && needsDob && (
             <div className="space-y-6">
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[var(--color-surface-raised)] border border-[var(--color-border)] font-sans text-xs text-[var(--color-primary)]">
                   <Shield className="w-3.5 h-3.5" />
-                  <span>MANDATORY 18+ REQUIREMENT</span>
+                  <span>AGE CHECK</span>
                 </div>
                 <h2 className="text-xl font-semibold tracking-tight text-[var(--color-text)]">
                   Confirm your birth date
@@ -400,37 +403,11 @@ function OnboardingContent() {
                   Choose an avatar
                 </h2>
                 <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
-                  Pick an avatar to use across your profile and conversations.
+                  Pick an icon for your profile. You can share a copy if you like.
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
-                {AVATAR_OPTIONS.map((avatar) => {
-                  const isSelected = selectedAvatar === avatar.id;
-                  return (
-                    <button
-                      key={avatar.id}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => setSelectedAvatar(avatar.id)}
-                      className={`group relative flex flex-col items-center justify-center p-3 rounded-lg border text-left transition-colors duration-150 ${isSelected
-                        ? 'border-[var(--color-primary)] bg-[var(--color-accent-subtle)] ring-1 ring-[var(--color-primary)]'
-                        : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] hover:border-[var(--color-border)]/80 hover:bg-[var(--color-surface-raised)]/80'
-                        }`}
-                    >
-                      <span aria-hidden="true" className="text-2xl mb-1">
-                        {avatar.glyph}
-                      </span>
-                      <span className="text-xs font-sans font-medium text-[var(--color-text)] tracking-tight">
-                        {avatar.name}
-                      </span>
-                      {isSelected && (
-                        <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[var(--color-primary)]" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+              <AvatarPicker selected={selectedAvatar} onSelect={setSelectedAvatar} />
             </div>
           )}
 
@@ -440,7 +417,7 @@ function OnboardingContent() {
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 font-sans text-xs text-[var(--color-primary)]">
                   <Compass className="w-3.5 h-3.5" />
-                  <span>BROADCAST NOTES</span>
+                  <span>ABOUT YOU</span>
                 </div>
                 <h2 className="text-xl font-semibold tracking-tight text-[var(--color-text)]">
                   A little about you
@@ -537,6 +514,14 @@ function OnboardingContent() {
                 </p>
               </div>
 
+              <button type="button" aria-pressed={browseTopics} onClick={() => setBrowseTopics(!browseTopics)}
+                className="min-h-11 rounded-lg border border-[var(--color-border)] px-3 text-sm font-medium">
+                {browseTopics ? 'View all topics' : 'Try swipe cards'}
+              </button>
+              {browseTopics ? (
+                <InterestDeck choices={INTERESTS_LIST} selected={selectedInterests} onAdd={(topic) =>
+                  setSelectedInterests((previous) => previous.includes(topic) || previous.length >= 10 ? previous : [...previous, topic])} />
+              ) : (
               <div className="flex flex-wrap gap-1.5 max-h-72 overflow-y-auto pr-1">
                 {INTERESTS_LIST.map((interest) => {
                   const isSelected = selectedInterests.includes(interest);
@@ -563,6 +548,7 @@ function OnboardingContent() {
                   );
                 })}
               </div>
+              )}
 
               <div className="flex items-center justify-between text-xs font-sans text-[var(--color-muted)] pt-2 border-t border-[var(--color-border)]">
                 <span>Min 1, Max 10 selections</span>
@@ -579,7 +565,7 @@ function OnboardingContent() {
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 font-sans text-xs text-[var(--color-primary)]">
                   <MapPin className="w-3.5 h-3.5" />
-                  <span>REGIONAL PROXIMITY</span>
+                  <span>LOCATION</span>
                 </div>
                 <h2 className="text-xl font-semibold tracking-tight text-[var(--color-text)]">
                   General Location (Optional)

@@ -1,6 +1,6 @@
 'use client';
 
-import { avatarGlyph } from '@/lib/avatars';
+import { AvatarArt } from '@/components/ui/avatar-art';
 import React, { useState, useEffect, useRef } from 'react';
 import { Room, RoomEvent, Track, RemoteTrack } from 'livekit-client';
 import type { ActiveCallState } from './call-provider';
@@ -329,7 +329,6 @@ export function CallModal({
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   }
 
-  const avatarEmoji = avatarGlyph(call.otherUserAvatar);
 
   // 1. Ringing Incoming Screen
   if (call.status === 'ringing_incoming') {
@@ -347,7 +346,7 @@ export function CallModal({
           </div>
 
           <div className="mx-auto w-20 h-20 rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-4xl select-none shadow-sm">
-            {avatarEmoji}
+            <AvatarArt id={call.otherUserAvatar} />
           </div>
 
           <p className="text-xs font-sans text-[var(--color-muted)] leading-relaxed">
@@ -419,7 +418,7 @@ export function CallModal({
           </div>
 
           <div className="mx-auto w-20 h-20 rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-4xl select-none shadow-sm">
-            {avatarEmoji}
+            <AvatarArt id={call.otherUserAvatar} />
           </div>
 
           <p className="text-xs font-sans text-[var(--color-muted)]">
@@ -484,7 +483,7 @@ export function CallModal({
         <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface-raised)]">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] flex items-center justify-center text-base select-none">
-              {avatarEmoji}
+              <AvatarArt id={call.otherUserAvatar} />
             </div>
             <div>
               <p className="text-xs font-semibold text-[var(--color-text)]">
@@ -531,7 +530,7 @@ export function CallModal({
           ) : (
             <div className="flex flex-col items-center justify-center space-y-4 p-6 text-center">
               <div className="w-24 h-24 rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-5xl shadow-sm select-none">
-                {avatarEmoji}
+                <AvatarArt id={call.otherUserAvatar} />
               </div>
 
               <div className="space-y-1 max-w-xs font-sans">

@@ -1,6 +1,6 @@
 'use client';
 
-import { avatarGlyph } from '@/lib/avatars';
+import { AvatarArt } from '@/components/ui/avatar-art';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -413,7 +413,6 @@ function ChatConversation({ chatId }: { chatId: string }) {
     );
   }
 
-  const avatarEmoji = avatarGlyph(otherUser?.avatar_url);
 
   return (
     <div className="flex h-full w-full overflow-hidden select-none bg-[var(--color-bg)]">
@@ -435,7 +434,7 @@ function ChatConversation({ chatId }: { chatId: string }) {
             {/* Squircle Avatar with Online Dot */}
             <div className="relative shrink-0">
               <div className="w-10 h-10 rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-xl shadow-xs">
-                {avatarEmoji}
+                <AvatarArt id={otherUser?.avatar_url} />
               </div>
               {otherUser?.is_online && (
                 <span
@@ -626,7 +625,7 @@ function ChatConversation({ chatId }: { chatId: string }) {
                   {/* Peer Avatar on left */}
                   {!isMe && (
                     <div className="w-8 h-8 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] flex items-center justify-center text-sm shrink-0 mb-1 shadow-xs">
-                      {avatarEmoji}
+                      <AvatarArt id={otherUser?.avatar_url} />
                     </div>
                   )}
 
@@ -828,7 +827,7 @@ function ChatConversation({ chatId }: { chatId: string }) {
           {/* Large Avatar & Name */}
           <div className="p-6 text-center border-b border-[var(--color-border)]">
             <div className="w-20 h-20 rounded-2xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] flex items-center justify-center text-4xl mx-auto shadow-sm mb-3">
-              {avatarEmoji}
+              <AvatarArt id={otherUser?.avatar_url} />
             </div>
             <h3 className="text-base font-medium text-[var(--color-text)]">
               {otherUser.display_name}

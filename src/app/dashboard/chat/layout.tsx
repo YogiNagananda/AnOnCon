@@ -1,6 +1,6 @@
 'use client';
 
-import { avatarGlyph } from '@/lib/avatars';
+import { AvatarArt } from '@/components/ui/avatar-art';
 import { useState, useEffect, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import type { RealtimeChannel } from '@supabase/supabase-js';
@@ -235,7 +235,7 @@ function ConversationCard({
   chat: ChatItem;
   isActive: boolean;
 }) {
-  const emoji = avatarGlyph(chat.otherUser?.avatar_url);
+
   const hasUnread = chat.unreadCount > 0;
   const timeStr = chat.lastMessage?.created_at
     ? new Date(chat.lastMessage.created_at).toLocaleTimeString([], {
@@ -257,7 +257,7 @@ function ConversationCard({
         {/* Squircle Avatar with Online Dot */}
         <div className="relative shrink-0">
           <div className="w-10 h-10 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] flex items-center justify-center text-lg select-none shadow-xs">
-            {emoji}
+            <AvatarArt id={chat.otherUser?.avatar_url} />
           </div>
           {chat.otherUser?.is_online && (
             <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-[var(--color-surface)]" />
