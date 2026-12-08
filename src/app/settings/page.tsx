@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   INTERESTS_LIST,
-  DISPLAY_NAME_COOLDOWN_DAYS,
   MAX_BIO_LENGTH,
 } from '@/lib/constants';
 import {
@@ -28,6 +27,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import type { Profile } from '@/lib/supabase/types';
+import { DISPLAY_NAME_COOLDOWN_DAYS, displayNameAvailableAt, displayNameLocalTime } from '@/lib/profile/display-name';
 import Link from 'next/link';
 
 export default function SettingsPage() {
@@ -45,9 +45,7 @@ export default function SettingsPage() {
   // Editable fields
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
-  const [gender, setGender] = useState('');
   const [interests, setInterests] = useState<string[]>([]);
-  const [languages, setLanguages] = useState<string[]>([]);
   const [isVisible, setIsVisible] = useState(true);
   const [moodStatus, setMoodStatus] = useState('');
   const [readReceiptsVisible, setReadReceiptsVisible] = useState(true);
@@ -60,6 +58,22 @@ export default function SettingsPage() {
 
   // Edit mode
   const [editSection, setEditSection] = useState<string | null>(null);
+  const [clockTime, setClockTime] = useState(() => Date.now());
+  const lastNameChange = profile?.display_name_changed_at;
+  const nameAvailableAt = displayNameAvailableAt(lastNameChange);
+  const nameLocked = nameAvailableAt !== null && clockTime < nameAvailableAt.getTime();
+
+  useEffect(() => {
+    const until = displayNameAvailableAt(lastNameChange)?.getTime();
+    if (until === undefined) return;
+    const updateClock = () => setClockTime(Date.now());
+    const timeout = setTimeout(updateClock, Math.min(Math.max(0, until - Date.now()) + 25, 2147483647));
+    window.addEventListener('focus', updateClock);
+    return () => {
+      clearTimeout(timeout);
+      window.removeEventListener('focus', updateClock);
+    };
+  }, [lastNameChange]);
 
   useEffect(() => {
     async function loadProfile() {
@@ -87,9 +101,7 @@ export default function SettingsPage() {
       setMessageAlerts(browserAlertsEnabled(data.id));
       setDisplayName(data.display_name);
       setBio(data.bio || '');
-      setGender(data.gender || '');
       setInterests(data.interests || []);
-      setLanguages(data.languages || []);
       setIsVisible(data.is_visible);
       setMoodStatus(data.mood_status || '');
       setReadReceiptsVisible(data.read_receipts_visible ?? true);
@@ -97,6 +109,16 @@ export default function SettingsPage() {
     }
     loadProfile();
   }, [supabase, router]);
+
+  useEffect(() => {
+    if (loading || window.location.hash !== '#edit-profile') return;
+    const frame = requestAnimationFrame(() => {
+      const heading = document.getElementById('edit-profile-heading');
+      heading?.focus({ preventScroll: true });
+      document.getElementById('edit-profile')?.scrollIntoView({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loading]);
 
   async function toggleMessageAlerts() {
     if (!profile || settingAlerts) return;
@@ -110,63 +132,44 @@ export default function SettingsPage() {
     }
   }
 
-  function canChangeName(): boolean {
-    if (!profile?.display_name_changed_at) return true;
-    const lastChange = new Date(profile.display_name_changed_at);
-    const cooldownEnd = new Date(
-      lastChange.getTime() + DISPLAY_NAME_COOLDOWN_DAYS * 24 * 60 * 60 * 1000
-    );
-    return new Date() >= cooldownEnd;
-  }
-
-  function getNameCooldownDate(): string {
-    if (!profile?.display_name_changed_at) return '';
-    const lastChange = new Date(profile.display_name_changed_at);
-    const cooldownEnd = new Date(
-      lastChange.getTime() + DISPLAY_NAME_COOLDOWN_DAYS * 24 * 60 * 60 * 1000
-    );
-    return cooldownEnd.toLocaleDateString();
-  }
-
   async function handleSave() {
+    const fields = editSection === 'name' ? { display_name: displayName }
+      : editSection === 'bio' ? { bio }
+      : editSection === 'interests' ? { interests } : null;
+    if (!fields || saving) return;
     setSaving(true);
     try {
       const res = await fetch('/api/settings/update-profile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          display_name: displayName,
-          bio,
-          gender,
-          interests,
-          languages,
-          is_visible: isVisible,
-        }),
+        body: JSON.stringify(fields),
       });
-
+      const data = await res.json();
       if (!res.ok) {
-        const data = await res.json();
-        toast.error(data.error || 'Failed to save');
+        if (data.code === 'DISPLAY_NAME_COOLDOWN' && data.profile && typeof data.availableAt === 'string') {
+          const until = new Date(data.availableAt);
+          setClockTime(Date.now());
+          setProfile((previous) => previous ? { ...previous, ...data.profile } : previous);
+          setDisplayName(data.profile.display_name);
+          setEditSection(null);
+          toast.error(`You can change your display name again on ${displayNameLocalTime(until)}.`);
+        } else {
+          toast.error(data.error || 'Could not save profile');
+        }
         return;
       }
 
-      toast.success('Settings synchronized');
-      setEditSection(null);
-
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user) {
-        const { data: refreshRaw } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .single();
-        const refreshed = refreshRaw as Profile | null;
-        if (refreshed) setProfile(refreshed);
+      if (data.profile) {
+        setProfile((previous) => previous ? { ...previous, ...data.profile } : previous);
+        if (editSection === 'name') {
+          setClockTime(Date.now());
+          setDisplayName(data.profile.display_name);
+        }
       }
+      toast.success('Profile saved');
+      setEditSection(null);
     } catch {
-      toast.error('Network failure updating settings');
+      toast.error('Could not save profile. Check your connection and try again.');
     } finally {
       setSaving(false);
     }
@@ -312,42 +315,47 @@ export default function SettingsPage() {
           </Button>
         </section>
         {/* Profile Section */}
-        <section className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl overflow-hidden shadow-sm">
-          <div className="px-4 py-3 border-b border-[var(--color-border)] flex items-center gap-2 font-sans text-xs text-[var(--color-text)] font-semibold normal-case tracking-normal">
-            <User className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-            <span>Profile & Identity</span>
+        <section id="edit-profile" aria-labelledby="edit-profile-heading" className="scroll-mt-16 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl overflow-hidden shadow-sm">
+          <div className="px-4 py-3 border-b border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2">
+            <h2 id="edit-profile-heading" tabIndex={-1} className="flex items-center gap-2 text-sm font-semibold">
+              <User aria-hidden="true" className="h-4 w-4 text-[var(--color-primary)]" />
+              Edit profile
+            </h2>
+            <Link href="/dashboard/profile" className="inline-flex min-h-11 items-center rounded-md border border-[var(--color-border)] px-3 text-sm font-medium hover:bg-[var(--color-surface-raised)]">
+              View profile
+            </Link>
           </div>
 
           <div className="divide-y divide-[var(--color-border)] text-xs">
             {/* Display Name */}
-            <div className="px-4 py-3.5 flex items-center justify-between">
+            <div className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="font-medium text-[var(--color-text)]">Display Pseudonym</p>
-                <p className="font-sans text-xs text-[var(--color-muted)] mt-0.5">
-                  [ anon � {profile?.display_name} ]
-                </p>
+                <p className="font-medium text-[var(--color-text)]">Display name</p>
+                <p className="text-xs text-[var(--color-muted)] mt-0.5">{profile?.display_name}</p>
+                {nameLocked && nameAvailableAt ? (
+                  <p className="mt-1 text-xs text-[var(--color-muted)]">
+                    You can change it again on <time dateTime={nameAvailableAt.toISOString()}>{displayNameLocalTime(nameAvailableAt)}</time>.
+                  </p>
+                ) : <p className="mt-1 text-xs text-[var(--color-muted)]">Change it once every {DISPLAY_NAME_COOLDOWN_DAYS} days.</p>}
               </div>
-              {canChangeName() ? (
-                <button
-                  type="button"
-                  onClick={() => setEditSection(editSection === 'name' ? null : 'name')}
-                  className="font-sans text-xs text-[var(--color-primary)] hover:underline"
-                >
-                  Edit
-                </button>
-              ) : (
-                <p className="font-sans text-xs text-[var(--color-muted)]">
-                  Cooldown until {getNameCooldownDate()}
-                </p>
-              )}
+              <button
+                type="button"
+                disabled={nameLocked || saving}
+                aria-expanded={editSection === 'name' && !nameLocked}
+                onClick={() => setEditSection(editSection === 'name' ? null : 'name')}
+                className="min-h-11 px-2 text-xs text-[var(--color-primary)] hover:underline disabled:text-[var(--color-muted)] disabled:no-underline"
+              >
+                {nameLocked ? 'Name locked' : 'Edit display name'}
+              </button>
             </div>
-            {editSection === 'name' && (
+            {editSection === 'name' && !nameLocked && (
               <div className="px-4 py-3 space-y-3 bg-[var(--color-surface-raised)] font-sans">
                 <Input
                   value={displayName}
                   onChange={(e) =>
                     setDisplayName(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))
                   }
+                  aria-label="New display name"
                   placeholder="New display name"
                   maxLength={30}
                   className="text-xs"

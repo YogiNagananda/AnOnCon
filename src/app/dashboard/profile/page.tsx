@@ -3,12 +3,11 @@
 import { AvatarArt } from '@/components/ui/avatar-art';
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { Loader2, Settings, MapPin, Globe, Hash } from 'lucide-react';
+import { Loader2, Pencil, MapPin, Globe, Hash } from 'lucide-react';
 import type { Profile } from '@/lib/supabase/types';
 import { GENDER_OPTIONS, LANGUAGE_OPTIONS } from '@/lib/constants';
 import { getAgeRange } from '@/lib/auth/age-utils';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
 
 export default function ProfilePage() {
   const supabase = createClient();
@@ -20,7 +19,10 @@ export default function ProfilePage() {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) {
+        setLoading(false);
+        return;
+      }
       const { data } = await supabase.from('profiles').select('*').eq('id', user.id).single();
       if (data) setProfile(data as Profile);
       setLoading(false);
@@ -37,7 +39,7 @@ export default function ProfilePage() {
     );
   }
 
-  if (!profile) return null;
+  if (!profile) return <p role="status" className="px-4 py-10 text-center text-sm text-[var(--color-muted)]">Profile is not available.</p>;
 
   const genderLabel =
     GENDER_OPTIONS.find((g) => g.value === profile.gender)?.label || profile.gender;
@@ -48,23 +50,17 @@ export default function ProfilePage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 space-y-6 antialiased selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-foreground)]">
-      {/* Header bar */}
-      <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-4">
-        <div>
-          <span className="font-sans text-xs text-[var(--color-primary)] normal-case tracking-normal">
-            � IDENTITY CARD
-          </span>
-          <h1 className="text-xl font-medium tracking-tight text-[var(--color-text)]">
-            Active Profile
-          </h1>
-        </div>
-
-        <Link href="/settings">
-          <Button size="sm" variant="outline" className="font-sans text-xs h-8">
-            <Settings className="h-3.5 w-3.5 mr-1.5" /> Configure
-          </Button>
-        </Link>
-      </div>
+      <header className="space-y-3 border-b border-[var(--color-border)] pb-4">
+        <h1 className="text-xl font-medium tracking-tight text-[var(--color-text)]">Your profile</h1>
+        <nav aria-label="Profile actions" className="flex flex-wrap gap-2">
+          <Link href="/dashboard/profile" aria-current="page" className="inline-flex min-h-11 items-center rounded-md bg-[var(--color-surface-raised)] px-3 text-sm font-medium">
+            View profile
+          </Link>
+          <Link href="/settings#edit-profile" className="inline-flex min-h-11 items-center gap-2 rounded-md border border-[var(--color-border)] px-3 text-sm font-medium hover:bg-[var(--color-surface-raised)]">
+            <Pencil aria-hidden="true" className="h-4 w-4" /> Edit profile
+          </Link>
+        </nav>
+      </header>
 
       {/* Profile Header */}
       <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-6 shadow-sm space-y-4">

@@ -59,7 +59,6 @@ export const REQUEST_COOLDOWN_HOURS = 24;
 export const REQUEST_EXPIRY_HOURS = 48;
 
 // Profile limits
-export const DISPLAY_NAME_COOLDOWN_DAYS = 7;
 export const MAX_BIO_LENGTH = 500;
 export const MAX_INTRO_LENGTH = 140;
 

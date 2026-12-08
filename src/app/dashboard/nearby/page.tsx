@@ -33,6 +33,7 @@ import {
   DEFAULT_NEARBY_RADIUS, formatNearbyRadius, NEARBY_RADII, parseNearbyRadius,
   type NearbyDistanceBand, type NearbyRadius,
 } from '@/lib/location/nearby-range';
+import { startNearbyRefreshLoop } from '@/lib/location/nearby-refresh';
 
 interface NearbyUser {
   user_id: string;
@@ -79,6 +80,7 @@ export default function NearbyPage() {
   const [savingPresence, setSavingPresence] = useState(false);
   const userChangedPresence = useRef(false);
   const nearbyRequest = useRef<AbortController | null>(null);
+  const isNearbyViewActive = useRef(false);
   const [targetUser, setTargetUser] = useState<NearbyUser | null>(null);
 
   // Event Zones State
@@ -208,6 +210,7 @@ export default function NearbyPage() {
   }
 
   const fetchNearbyUsers = useCallback(async () => {
+    if (!isNearbyViewActive.current || document.visibilityState !== 'visible' || !navigator.onLine) return;
     nearbyRequest.current?.abort();
     const controller = new AbortController();
     nearbyRequest.current = controller;
@@ -234,16 +237,30 @@ export default function NearbyPage() {
   }, [radiusPref]);
 
   useEffect(() => {
-    if (!isNearbyActive) return;
-    void fetchNearbyUsers();
-    const interval = setInterval(() => {
-      if (document.visibilityState === 'visible') void fetchNearbyUsers();
-    }, 30_000);
+    if (!isNearbyActive || activeTab !== 'nearby') return;
+    isNearbyViewActive.current = true;
+    const stop = startNearbyRefreshLoop({
+      availability: {
+        canRefresh: () => document.visibilityState === 'visible' && navigator.onLine,
+        subscribe(listener) {
+          document.addEventListener('visibilitychange', listener);
+          window.addEventListener('online', listener);
+          window.addEventListener('offline', listener);
+          return () => {
+            document.removeEventListener('visibilitychange', listener);
+            window.removeEventListener('online', listener);
+            window.removeEventListener('offline', listener);
+          };
+        },
+      },
+      refresh: () => { void fetchNearbyUsers(); },
+      pause: () => nearbyRequest.current?.abort(),
+    });
     return () => {
-      clearInterval(interval);
-      nearbyRequest.current?.abort();
+      isNearbyViewActive.current = false;
+      stop();
     };
-  }, [isNearbyActive, fetchNearbyUsers]);
+  }, [activeTab, isNearbyActive, fetchNearbyUsers]);
 
   const fetchZones = useCallback(async () => {
     setLoadingZones(true);
@@ -428,7 +445,7 @@ export default function NearbyPage() {
                       </span>
                     </div>
                     <p className="text-xs text-[var(--color-muted)] mt-0.5">
-                      Results refresh every 30 seconds using your saved approximate location.
+                      Results recheck once after 6 seconds, then every 30 seconds while Nearby is open.
                     </p>
                   </div>
                 </div>
