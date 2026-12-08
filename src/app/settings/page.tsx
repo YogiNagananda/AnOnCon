@@ -18,6 +18,7 @@ import {
   Shield,
   Palette,
   Trash2,
+  LogOut,
   Loader2,
   Sun,
   Moon,
@@ -39,6 +40,7 @@ export default function SettingsPage() {
   const [messageAlerts, setMessageAlerts] = useState(false);
   const [settingAlerts, setSettingAlerts] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   // Editable fields
   const [displayName, setDisplayName] = useState('');
@@ -254,6 +256,19 @@ export default function SettingsPage() {
     }
   }
 
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+      window.location.replace('/');
+    } catch {
+      toast.error('Could not sign out. Please try again.');
+      setSigningOut(false);
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[var(--color-bg)] flex items-center justify-center font-sans text-xs text-[var(--color-muted)]">
@@ -286,6 +301,16 @@ export default function SettingsPage() {
       </div>
 
       <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
+        <section aria-label="Account session" className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3">
+          <div>
+            <p className="text-sm font-medium">Account session</p>
+            <p className="text-xs text-[var(--color-muted)]">Sign out on this device.</p>
+          </div>
+          <Button type="button" variant="outline" onClick={handleSignOut} disabled={signingOut} className="min-h-11 shrink-0 gap-2">
+            <LogOut aria-hidden="true" className="h-4 w-4" />
+            {signingOut ? 'Signing out…' : 'Sign out'}
+          </Button>
+        </section>
         {/* Profile Section */}
         <section className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl overflow-hidden shadow-sm">
           <div className="px-4 py-3 border-b border-[var(--color-border)] flex items-center gap-2 font-sans text-xs text-[var(--color-text)] font-semibold normal-case tracking-normal">
